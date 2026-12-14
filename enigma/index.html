@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HB13 - 한글 13비트 인코더 & 디코더</title>
+  <script>document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"</script>
+  <style>
+:root{--bg:#f6f6f4;--panel:#fff;--sub:#efefec;--bd:#d9d9d4;--tx:#1c1c1a;--mu:#6b6b66;--ac:#1c1c1a;--acx:#fff;--err:#b3261e;--errbg:#fbeceb;--warn:#7a5b00;--warnbg:#fbf3dc;--code:#1c1c1a;--codetx:#eaeae6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK KR",monospace}
+[data-theme=dark]{--bg:#141413;--panel:#1d1d1b;--sub:#272725;--bd:#3a3a37;--tx:#e8e8e4;--mu:#9a9a94;--ac:#e8e8e4;--acx:#141413;--err:#f2b8b5;--errbg:#3a1f1d;--warn:#ecd592;--warnbg:#352c12;--code:#0e0e0d;--codetx:#e8e8e4}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.55 system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.mono{font-family:var(--mono)}
+.muted{color:var(--mu);font-size:12px}
+.topbar{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--bd)}
+.topbar-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar-in>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:34px;height:34px;border-radius:6px;background:var(--ac);color:var(--acx);display:grid;place-items:center;font-weight:700;flex:none}
+.title{margin:0;font-size:16px;font-weight:700}
+.tag{font-size:11px;padding:1px 6px;border:1px solid var(--bd);border-radius:4px;color:var(--mu);margin-left:6px}
+#header-desc{margin:0;font-size:12px;color:var(--mu)}
+.wrap{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.view{display:flex;flex-direction:column;gap:16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.row{display:flex;align-items:center;gap:8px}.row.wrap2{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.col{display:flex;flex-direction:column}
+.codec-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--bd)}
+.codec-tabs.c2{grid-template-columns:repeat(2,1fr)}
+.codec-tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 8px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--mu);font-weight:600}
+.codec-tab:hover{color:var(--tx)}
+.codec-tab.on{color:var(--tx);border-bottom-color:var(--ac)}
+.chip{font:11px var(--mono);padding:0 6px;border:1px solid var(--bd);border-radius:4px;color:var(--mu)}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--sub);border:1px solid var(--bd);border-radius:6px}
+.seg-btn{padding:5px 12px;border:0;border-radius:4px;background:none;color:var(--mu);font-size:13px;font-weight:500}
+.seg-btn:hover{color:var(--tx)}
+.seg-btn.on{background:var(--panel);color:var(--tx);box-shadow:0 0 0 1px var(--bd)}
+.brand{font-weight:800;font-size:18px;letter-spacing:.16em}
+.cli{font:12px var(--mono);padding:6px 10px;background:var(--sub);border:1px solid var(--bd);border-radius:6px;color:var(--mu);overflow-x:auto;white-space:nowrap}
+.accent{color:var(--tx);font-weight:700}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--bd);border-radius:8px;overflow:hidden;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bd)}
+.card-title{margin:0;font-size:14px;font-weight:600}
+.dot,.drop-icon{display:none}
+.card-body{flex:1;display:flex;flex-direction:column;gap:8px;padding:14px}
+.drop-wrap{flex:1;display:flex;flex-direction:column;padding:14px}
+.field{width:100%;flex:1;min-height:200px;padding:10px;background:var(--bg);border:1px solid var(--bd);border-radius:6px;font:13px/1.6 var(--mono);resize:vertical}
+.field:focus,.input:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.field.wrapall{word-break:break-all}.field.big{font-size:16px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mu)}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 12px;background:var(--panel);border:1px solid var(--bd);border-radius:6px;font-size:13px;font-weight:500}
+.btn:hover{background:var(--sub)}
+.btn.primary{background:var(--ac);border-color:var(--ac);color:var(--acx)}
+.btn.primary:hover{opacity:.88}
+.btn.icon{padding:5px 8px}
+.link-btn{background:none;border:0;padding:0;font-size:12px;color:var(--tx);text-decoration:underline;text-underline-offset:2px}
+.link-btn.danger{color:var(--mu)}.link-btn.danger:hover{color:var(--err)}
+.dropzone{flex:1;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:20px;border:1px dashed var(--bd);border-radius:6px;cursor:pointer}
+.dropzone:hover,.dropzone.drag{border-color:var(--ac);background:var(--sub)}
+.drop-title{font-weight:600;margin:0}
+.file-info{margin-top:10px;padding:4px 10px;border:1px solid var(--bd);border-radius:6px;font-size:12px;background:var(--sub)}
+.alert{display:flex;gap:8px;padding:8px 12px;border-radius:6px;font-size:12px;background:var(--errbg);color:var(--err)}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.note,.notice,.optbar,.toolbar{padding:10px 12px;background:var(--panel);border:1px solid var(--bd);border-radius:6px;font-size:12px}
+.toolbar{background:var(--sub);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;color:var(--mu)}
+.optbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.input{width:176px;max-width:100%;padding:4px 8px;font:12px var(--mono);background:var(--panel);border:1px solid var(--bd);border-radius:6px}
+select.input{width:100%}
+#en-rotors .col{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px}
+#en-rotors .sub{grid-column:1/-1;margin:0}
+.sub{margin:0 0 6px;font-weight:600}
+.kbd{font:12px var(--mono);padding:0 5px;background:var(--sub);border:1px solid var(--bd);border-radius:4px}
+.acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:none;border:0;text-align:left}
+.acc-head:hover{background:var(--sub)}
+.acc-title{font-weight:600}
+.badge-sq{display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid var(--bd);border-radius:4px;font-size:12px;font-weight:700;margin-right:8px}
+.acc-body{padding:14px;border-top:1px solid var(--bd);background:var(--sub);display:flex;flex-direction:column;gap:12px}
+.acc-body.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.acc-body.hidden{display:none!important}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:12px}
+.keymap{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;font:12px var(--mono);color:var(--mu)}.keymap.k3{grid-template-columns:repeat(3,1fr)}
+.prose{display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--mu)}
+.prose b,.strong{color:var(--tx);font-weight:600}
+.list{margin:0;padding-left:18px}
+.codeblock{margin:0;padding:12px;background:var(--code);color:var(--codetx);border-radius:6px;font:12px/1.6 var(--mono);overflow-x:auto}
+.ico{width:14px;height:14px;flex:none}
+.sun,.moon{width:18px;height:18px}
+.sun{display:none}[data-theme=dark] .sun{display:block}[data-theme=dark] .moon{display:none}
+.chev{width:18px;height:18px;transition:transform .15s}.chev.rot{transform:rotate(180deg)}
+.foot{border-top:1px solid var(--bd);padding:14px;text-align:center;font-size:12px;color:var(--mu)}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:50;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{padding:8px 14px;border-radius:6px;font-size:12px;background:var(--code);color:var(--codetx);opacity:0;transform:translateY(6px);transition:.18s}
+.toast.show{opacity:1;transform:none}.toast.error{background:var(--err);color:var(--bg)}
+@media(max-width:760px){.title{font-size:14px}.panels,.acc-body.cols2,.cols3{grid-template-columns:1fr}.tag,#header-desc{display:none}.codec-tab{flex-direction:column;gap:2px;font-size:12px}.seg-btn{padding:5px 9px}}
+</style>
+</head>
+<body>
+
+  <!-- 상단 알림 토스트 (alert 대체) -->
+  <div id="toast-container" class="toasts"></div>
+
+  <!-- 헤더 -->
+  <header class="topbar">
+    <div class="topbar-in">
+      <div class="row"><span class="brand">ENIGMA</span>
+      <div class="seg top">
+      <button id="group-tab-obf" type="button" class="seg-btn on">난독기</button>
+      <button id="group-tab-enc" type="button" class="seg-btn">암호화</button>
+    </div>
+      </div>
+
+      <div class="row">
+        <button id="btn-sample" type="button" class="btn">
+          <span>예제 실행</span>
+        </button>
+
+        <button id="btn-theme" type="button" aria-label="테마 전환" class="btn icon">
+          <!-- 다크/라이트 아이콘 -->
+          <svg id="icon-sun" class="ico sun" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="ico moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨텐츠 -->
+  <main class="wrap">
+
+    <!-- ==================== 최상위 코덱/변환기 전환 탭 바 ==================== -->
+    <div class="obf-title"><div class="row">
+        <div id="header-logo-badge" class="logo">
+          가
+        </div>
+        <div>
+          <div class="row">
+            <h1 id="header-title" class="title">HB13 · Base64 · 키릴↔한글</h1>
+            <span id="header-subtitle-badge" class="tag hidden">
+              hb13.py 호환
+            </span>
+          </div>
+          <p id="header-desc" class="muted">13-bit 한글(Base-8192) · 표준 Base64 · 러시아어 자판 키릴↔한글 양방향 변환기</p>
+        </div>
+      </div></div>
+    <div id="group-obf" class="view">
+    <div class="codec-tabs">
+      <button id="codec-tab-hb13" type="button" class="codec-tab on">
+        <span class="chip">13-bit</span>
+        <span>HB13 (한글 인코딩)</span>
+      </button>
+      <button id="codec-tab-base64" type="button" class="codec-tab">
+        <span class="chip">6-bit</span>
+        <span>Base64 인코딩 · 디코딩</span>
+      </button>
+      <button id="codec-tab-cyrillic" type="button" class="codec-tab">
+        <span class="chip">RU↔KO</span>
+        <span>키릴 ↔ 한글 변환기</span>
+      </button>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- [A] HB13 코덱 전체 컨테이너                                      -->
+    <!-- ================================================================ -->
+    <div id="codec-view-hb13" class="view">
+
+      <!-- 모드 전환 탭 (인코딩 / 디코딩) -->
+      <div class="bar">
+        <div class="seg">
+          <button id="tab-encode" type="button" class="seg-btn on">
+            <span>인코딩 (enc)</span>
+          </button>
+          <button id="tab-decode" type="button" class="seg-btn">
+            <span>디코딩 (dec)</span>
+          </button>
+        </div>
+
+        <!-- CLI 명령어 힌트 배지 -->
+        <div class="cli">
+          <span class="accent">$</span>
+          <span id="cli-preview">python3 hb13.py enc &lt; input.bin &gt; output.txt</span>
+        </div>
+      </div>
+
+      <!-- ==================== 1. 인코딩 패널 ==================== -->
+      <section id="panel-encode" class="panels">
+        <!-- 입력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">원본 데이터 입력</h2>
+            </div>
+
+            <!-- 텍스트 vs 파일 선택 스위치 -->
+            <div class="seg">
+              <button id="enc-src-text-btn" type="button" class="seg-btn on">
+                텍스트 (UTF-8)
+              </button>
+              <button id="enc-src-file-btn" type="button" class="seg-btn">
+                파일 업로드
+              </button>
+            </div>
+          </div>
+
+          <!-- 텍스트 입력 영역 -->
+          <div id="enc-text-wrapper" class="card-body">
+            <textarea
+              id="enc-input-text"
+              rows="9"
+              placeholder="인코딩할 텍스트를 입력하세요... (한글, 영문, 이모지, 코드 등 모든 UTF-8 문자열 지원)"
+              class="field"
+           ></textarea>
+            <div class="meta">
+              <span id="enc-input-stats">0 바이트 (0 비트)</span>
+              <button id="btn-enc-clear" type="button" class="link-btn danger">
+                내용 지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- 파일 업로드 영역 -->
+          <div id="enc-file-wrapper" class="drop-wrap hidden">
+            <label for="enc-file-input" id="enc-dropzone" class="dropzone">
+              <div class="drop-icon">
+                </div>
+              <p class="drop-title">클릭하거나 파일을 이곳에 드래그하세요</p>
+              <p class="muted">이미지, 압축파일, 실행파일 등 모든 바이너리 지원</p>
+              <div id="enc-file-info" class="file-info hidden"></div>
+              <input id="enc-file-input" type="file" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- 인코딩 결과 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">HB13 인코딩 결과</h2>
+            </div>
+
+            <div class="row">
+              <button id="btn-copy-encoded" type="button" class="btn primary">
+                <span>복사</span>
+              </button>
+              <button id="btn-download-encoded" type="button" class="btn">
+                <span>.txt 저장</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="enc-output-text"
+              rows="9"
+              readonly
+              placeholder="인코딩된 한글 문자열이 여기에 표시됩니다..."
+              class="field wrapall"
+           ></textarea>
+
+            <div class="meta">
+              <span id="enc-output-stats">출력: 0 글자 (패딩: 0비트)</span>
+              <button id="btn-send-to-decode" type="button" class="link-btn">
+                <span>이 결과로 바로 디코딩 테스트</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 디코딩 패널 ==================== -->
+      <section id="panel-decode" class="panels hidden">
+        <!-- 디코딩 입력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">HB13 한글 문자열 입력</h2>
+            </div>
+
+            <div class="row">
+              <label for="dec-file-input" class="btn">
+                .txt 파일 열기
+                <input id="dec-file-input" type="file" accept=".txt,text/plain" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="dec-input-text"
+              rows="9"
+              placeholder="hb13.py로 인코딩된 한글 문자열을 붙여넣으세요..."
+              class="field wrapall"
+           ></textarea>
+
+            <!-- 에러 메시지 박스 -->
+            <div id="dec-error-box" class="alert hidden">
+              <span id="dec-error-msg">유효하지 않은 HB13 문자열입니다.</span>
+            </div>
+
+            <div class="meta">
+              <span id="dec-input-stats">0 글자</span>
+              <button id="btn-dec-clear" type="button" class="link-btn danger">
+                내용 지우기
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 디코딩 결과 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">복원된 데이터 (dec)</h2>
+            </div>
+
+            <!-- UTF-8 vs HEX 보기 전환 -->
+            <div class="row">
+              <div class="seg">
+                <button id="dec-view-utf8-btn" type="button" class="seg-btn on">
+                  UTF-8 텍스트
+                </button>
+                <button id="dec-view-hex-btn" type="button" class="seg-btn">
+                  HEX 덤프
+                </button>
+              </div>
+
+              <button id="btn-copy-decoded" type="button" class="btn primary">
+                <span>복사</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="dec-output-text"
+              rows="7"
+              readonly
+              placeholder="디코딩된 원본 텍스트 또는 HEX 데이터가 표시됩니다..."
+              class="field"
+           ></textarea>
+
+            <!-- 바이너리 파일 다운로드 바 -->
+            <div class="toolbar">
+              <div class="row grow">
+                <span class="muted">저장 파일명:</span>
+                <input
+                  id="dec-filename"
+                  type="text"
+                  value="decoded.bin"
+                  class="input"
+                />
+              </div>
+              <button id="btn-download-decoded" type="button" class="btn primary">
+                <span>바이너리 다운로드</span>
+              </button>
+            </div>
+
+            <div class="meta">
+              <span id="dec-output-stats">복원 크기: 0 바이트</span>
+              <span id="dec-utf8-status" class="muted"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 알고리즘 원리 및 원본 코드 안내 ==================== -->
+      <section class="card">
+        <button id="btn-toggle-info" type="button" class="acc-head">
+          <div class="row">
+            <div>
+              <h3 class="acc-title">hb13.py 원본 코드 및 인코딩 원리 보기</h3>
+              <p class="muted">유니코드 한글 음절(U+AC00 ~ U+CC0C)을 이용한 13비트 패킹 구조 설명</p>
+            </div>
+          </div>
+          <svg id="icon-chevron" class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="info-content" class="acc-body cols2 hidden">
+          <!-- 동작 원리 설명 -->
+          <div class="prose">
+            <h4 class="strong">어떻게 동작하나요?</h4>
+            <ul class="prose">
+              <li class="row">
+                <span class="kbd">1단계</span>
+                <span>입력 바이트 배열을 8비트 이진수 문자열로 연결한 뒤, 전체 길이가 <strong>13의 배수</strong>가 되도록 끝에 <code class="kbd">0</code> 비트를 채웁니다(<code class="mono">pad</code>: 0~12).</span>
+              </li>
+              <li class="row">
+                <span class="kbd">2단계</span>
+                <span>13비트(0 ~ 8,191)씩 끊어 유니코드 한글 시작점 <code class="kbd">0xAC00('가')</code>에 더해 <code class="mono">'가' ~ '쯿'</code> 범위의 한글 음절로 매핑합니다.</span>
+              </li>
+              <li class="row">
+                <span class="kbd">3단계</span>
+                <span>문자열 맨 마지막 글자로 <code class="kbd">0xAC00 + 8192 + pad</code> (<code class="mono">'찀' ~ '찌'</code>)를 추가하여 디코딩 시 정확한 패딩 길이를 복원합니다.</span>
+              </li>
+            </ul>
+            <div class="alert warn">
+              <strong>효율성:</strong> Base64는 글자당 6비트를 담지만, HB13은 한글 한 글자당 <strong>13비트</strong>를 담아 글자 수를 절반 이하로 줄일 수 있습니다.
+            </div>
+          </div>
+
+          <!-- 원본 파이썬 코드 -->
+          <div class="col">
+            <div class="bar">
+              <span class="sub mono">hb13.py</span>
+              <button id="btn-copy-py" type="button" class="link-btn">
+                파이썬 코드 복사
+              </button>
+            </div>
+            <pre id="py-source-code" class="codeblock">import sys
+B = 0xAC00  # '가'
+
+def enc(data: bytes) -&gt; str:
+    bits = "".join(f"{b:08b}" for b in data)
+    pad = -len(bits) % 13
+    bits += "0" * pad
+    out = [chr(B + int(bits[i:i+13], 2)) for i in range(0, len(bits), 13)]
+    out.append(chr(B + 8192 + pad))  # 끝에 패딩 길이 표시
+    return "".join(out)
+
+def dec(text: str) -&gt; bytes:
+    text = text.strip()
+    pad = ord(text[-1]) - B - 8192
+    bits = "".join(f"{ord(c) - B:013b}" for c in text[:-1])
+    bits = bits[:len(bits) - pad]
+    return bytes(int(bits[i:i+8], 2) for i in range(0, len(bits), 8))
+
+if __name__ == "__main__":
+    if sys.argv[1] == "enc":
+        print(enc(sys.stdin.buffer.read()))
+    else:
+        sys.stdout.buffer.write(dec(sys.stdin.read()))</pre>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- [B] Base64 코덱 전체 컨테이너                                    -->
+    <!-- ================================================================ -->
+    <div id="codec-view-base64" class="view hidden">
+
+      <!-- Base64 서브 탭 및 옵션 바 -->
+      <div class="bar">
+        <div class="seg">
+          <button id="b64-tab-encode" type="button" class="seg-btn on">
+            <span>인코딩 (Encode)</span>
+          </button>
+          <button id="b64-tab-decode" type="button" class="seg-btn">
+            <span>디코딩 (Decode)</span>
+          </button>
+        </div>
+
+        <!-- 표준 Base64 vs URL-Safe Base64 옵션 컨트롤 -->
+        <div class="optbar">
+          <span class="muted">방식:</span>
+          <div class="seg">
+            <button id="b64-variant-std" type="button" class="seg-btn on">
+              표준 (+ / =)
+            </button>
+            <button id="b64-variant-url" type="button" class="seg-btn">
+              URL-Safe (- _)
+            </button>
+          </div>
+
+          <label id="b64-nopad-label" class="check hidden">
+            <input id="b64-nopad-checkbox" type="checkbox"  />
+            <span>패딩(=) 생략</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ==================== B64 1. 인코딩 패널 ==================== -->
+      <section id="b64-panel-encode" class="panels">
+        <!-- 입력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">원본 데이터 입력</h2>
+            </div>
+
+            <div class="seg">
+              <button id="b64-enc-src-text-btn" type="button" class="seg-btn on">
+                텍스트 (UTF-8)
+              </button>
+              <button id="b64-enc-src-file-btn" type="button" class="seg-btn">
+                파일 업로드
+              </button>
+            </div>
+          </div>
+
+          <!-- 텍스트 입력 영역 -->
+          <div id="b64-enc-text-wrapper" class="card-body">
+            <textarea
+              id="b64-enc-input-text"
+              rows="9"
+              placeholder="Base64로 인코딩할 텍스트를 입력하세요..."
+              class="field"
+           ></textarea>
+            <div class="meta">
+              <span id="b64-enc-input-stats">0 바이트 (0 비트)</span>
+              <button id="btn-b64-enc-clear" type="button" class="link-btn danger">
+                내용 지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- 파일 업로드 영역 -->
+          <div id="b64-enc-file-wrapper" class="drop-wrap hidden">
+            <label for="b64-enc-file-input" id="b64-enc-dropzone" class="dropzone">
+              <div class="drop-icon">
+                </div>
+              <p class="drop-title">클릭하거나 파일을 이곳에 드래그하세요</p>
+              <p class="muted">이미지, 인증서, 바이너리 파일 등 모든 형식 지원</p>
+              <div id="b64-enc-file-info" class="file-info hidden"></div>
+              <input id="b64-enc-file-input" type="file" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Base64 인코딩 결과 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">Base64 인코딩 결과</h2>
+            </div>
+
+            <div class="row">
+              <button id="btn-b64-copy-encoded" type="button" class="btn primary">
+                <span>복사</span>
+              </button>
+              <button id="btn-b64-download-encoded" type="button" class="btn">
+                <span>.txt 저장</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="b64-enc-output-text"
+              rows="9"
+              readonly
+              placeholder="인코딩된 Base64 문자열이 여기에 표시됩니다..."
+              class="field wrapall"
+           ></textarea>
+
+            <div class="meta">
+              <span id="b64-enc-output-stats">출력: 0 글자 (크기 변화: 0%)</span>
+              <button id="btn-b64-send-to-decode" type="button" class="link-btn">
+                <span>이 결과로 바로 디코딩 테스트</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== B64 2. 디코딩 패널 ==================== -->
+      <section id="b64-panel-decode" class="panels hidden">
+        <!-- Base64 디코딩 입력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">Base64 문자열 입력</h2>
+            </div>
+
+            <div class="row">
+              <label for="b64-dec-file-input" class="btn">
+                .txt 파일 열기
+                <input id="b64-dec-file-input" type="file" accept=".txt,text/plain" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="b64-dec-input-text"
+              rows="9"
+              placeholder="디코딩할 Base64 문자열을 붙여넣으세요... (표준 및 URL-Safe, 줄바꿈 자동 처리)"
+              class="field wrapall"
+           ></textarea>
+
+            <!-- 에러 메시지 박스 -->
+            <div id="b64-dec-error-box" class="alert hidden">
+              <span id="b64-dec-error-msg">유효하지 않은 Base64 문자열입니다.</span>
+            </div>
+
+            <div class="meta">
+              <span id="b64-dec-input-stats">0 글자</span>
+              <button id="btn-b64-dec-clear" type="button" class="link-btn danger">
+                내용 지우기
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Base64 디코딩 결과 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 class="card-title">복원된 데이터 (Decode)</h2>
+            </div>
+
+            <div class="row">
+              <div class="seg">
+                <button id="b64-dec-view-utf8-btn" type="button" class="seg-btn on">
+                  UTF-8 텍스트
+                </button>
+                <button id="b64-dec-view-hex-btn" type="button" class="seg-btn">
+                  HEX 덤프
+                </button>
+              </div>
+
+              <button id="btn-b64-copy-decoded" type="button" class="btn primary">
+                <span>복사</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="b64-dec-output-text"
+              rows="7"
+              readonly
+              placeholder="디코딩된 원본 텍스트 또는 HEX 데이터가 표시됩니다..."
+              class="field"
+           ></textarea>
+
+            <!-- 바이너리 파일 다운로드 바 -->
+            <div class="toolbar">
+              <div class="row grow">
+                <span class="muted">저장 파일명:</span>
+                <input
+                  id="b64-dec-filename"
+                  type="text"
+                  value="decoded_base64.bin"
+                  class="input"
+                />
+              </div>
+              <button id="btn-b64-download-decoded" type="button" class="btn primary">
+                <span>바이너리 다운로드</span>
+              </button>
+            </div>
+
+            <div class="meta">
+              <span id="b64-dec-output-stats">복원 크기: 0 바이트</span>
+              <span id="b64-dec-utf8-status" class="muted"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Base64 vs HB13 비교 안내 카드 -->
+      <div class="notice">
+        <div class="row">
+          <span class="chip">TIP</span>
+          <span>Base64는 3바이트(24비트)를 4개의 ASCII 문자로 변환하여 원본 대비 약 <strong>+33.3%</strong> 길어집니다. 한글 환경에서 글자 수를 줄이려면 상단의 <strong>HB13</strong> 탭을 활용해 보세요.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- [C] 키릴 ↔ 한글 변환기 전체 컨테이너                             -->
+    <!-- ================================================================ -->
+    <div id="codec-view-cyrillic" class="view hidden">
+
+      <!-- 변환 방향 전환 서브탭 및 프리셋 버튼 바 -->
+      <div class="bar">
+        <div class="seg">
+          <button id="cyr-tab-to-kor" type="button" class="seg-btn on">
+            <span class="kbd">RU→KO</span>
+            <span>키릴 문자 → 한글 (연음 조합)</span>
+          </button>
+          <button id="cyr-tab-to-rus" type="button" class="seg-btn">
+            <span class="kbd">KO→RU</span>
+            <span>한글 → 키릴 문자 (자모 분해)</span>
+          </button>
+        </div>
+
+        <!-- 빠른 테스트 프리셋 버튼 그룹 -->
+        <div class="row wrap2">
+          <span class="muted">빠른 테스트:</span>
+          <button id="btn-cyr-preset-hello" type="button" class="btn">
+            안녕! 인사말
+          </button>
+          <button id="btn-cyr-preset-linking" type="button" class="btn">
+            겹받침 연음 (값어치·읽어)
+          </button>
+          <button id="btn-cyr-preset-roundtrip" type="button" class="btn">
+            쌍자음·이중모음·특수문자
+          </button>
+        </div>
+      </div>
+
+      <!-- 입출력 2열 카드 그리드 -->
+      <section class="panels">
+        <!-- 입력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 id="cyr-input-title" class="card-title">키릴 문자 입력 (러시아어 자판)</h2>
+            </div>
+
+            <button id="btn-cyr-swap-mode" type="button" class="btn">
+              <span>방향 전환</span>
+            </button>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="cyr-input-text"
+              rows="9"
+              placeholder="키릴 문자를 입력하세요... (예: дкssud → 안녕 / rkqt → 값)"
+              class="field big"
+           ></textarea>
+
+            <div class="meta">
+              <span id="cyr-input-stats">0 글자</span>
+              <button id="btn-cyr-clear" type="button" class="link-btn danger">
+                내용 지우기
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 출력 카드 -->
+        <div class="card">
+          <div class="card-head">
+            <div class="row">
+              <span class="dot"></span>
+              <h2 id="cyr-output-title" class="card-title">변환된 한글 (연음 규칙 적용)</h2>
+            </div>
+
+            <div class="row">
+              <button id="btn-cyr-copy" type="button" class="btn primary">
+                <span>복사</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <textarea
+              id="cyr-output-text"
+              rows="9"
+              readonly
+              placeholder="변환된 결과가 여기에 실시간으로 표시됩니다..."
+              class="field big"
+           ></textarea>
+
+            <div class="meta">
+              <span id="cyr-output-stats">출력: 0 글자</span>
+              <button id="btn-cyr-roundtrip" type="button" class="link-btn">
+                <span>결과를 입력으로 보내기 (왕복 테스트)</span>
+                <span>⇄</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 러시아어-두벌식 자판 매핑 치트시트 및 개선 내역 (접이식) -->
+      <section class="card">
+        <button id="btn-toggle-cyr-cheatsheet" type="button" class="acc-head">
+          <div class="row">
+            <div class="badge-sq">
+              ⌨
+            </div>
+            <div>
+              <h3 class="acc-title">키릴 문자 ↔ 한글 자모 매핑표 & 연음 오토마타 개선 사항</h3>
+              <p class="muted">소문자·대문자(쌍자음/이중모음)·특수문자 1:1 왕복 매핑 치트시트</p>
+            </div>
+          </div>
+          <svg id="icon-cyr-chevron" class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="cyr-cheatsheet-content" class="acc-body hidden">
+          <!-- 매핑 그리드 -->
+          <div class="cols3">
+            <div class="note">
+              <div class="sub">자음 매핑 (소문자 / 대문자)</div>
+              <div class="keymap k3">
+                <span>к:ㄱ / К:ㄲ</span>
+                <span>ы:ㄴ / Ы:ㄴ</span>
+                <span>у:ㄷ / У:ㄸ</span>
+                <span>а:ㄹ / А:ㄹ</span>
+                <span>ф:ㅁ / Ф:ㅁ</span>
+                <span>й:ㅂ / Й:ㅃ</span>
+                <span>е:ㅅ / Е:ㅆ</span>
+                <span>в:ㅇ / В:ㅇ</span>
+                <span>ц:ㅈ / Ц:ㅉ</span>
+                <span>с:ㅊ / С:ㅊ</span>
+                <span>я:ㅋ / Я:ㅋ</span>
+                <span>ч:ㅌ / Ч:ㅉ</span>
+                <span>м:ㅍ / М:ㅍ</span>
+                <span>п:ㅎ / П:ㅃ</span>
+              </div>
+            </div>
+
+            <div class="note">
+              <div class="sub">모음 & 이중모음 매핑</div>
+              <div class="keymap">
+                <span>л:ㅏ</span>
+                <span>щ:ㅐ / Щ:ㅙ</span>
+                <span>ш:ㅑ / Ш:ㅒ</span>
+                <span>о:ㅓ</span>
+                <span>з:ㅔ / З:ㅞ</span>
+                <span>г:ㅕ / Г:ㅖ</span>
+                <span>р:ㅗ</span>
+                <span>н:ㅛ</span>
+                <span>т:ㅜ</span>
+                <span>и:ㅠ</span>
+                <span>ь:ㅡ</span>
+                <span>д:ㅣ</span>
+              </div>
+            </div>
+
+            <div class="note">
+              <div class="sub">특수문자 왕복 매핑</div>
+              <div class="keymap">
+                <span>б: , / ,: ?</span>
+                <span>ю: . / .: /</span>
+                <span>ж: ; / Ж: :</span>
+                <span>э: ' / Э: "</span>
+                <span>х: [ / Х: {</span>
+                <span>ъ: ] / Ъ: }</span>
+                <span>ё: ` / Ё: ~</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 개선된 알고리즘 요약 -->
+          <div class="note">
+            <div class="sub">주요 버그 수정 및 개선 내역</div>
+            <ul class="list">
+              <li><strong>겹받침 직후 모음 연음 수정:</strong> <code>ㄱ+ㅏ+ㅂ+ㅅ+ㅣ</code> 입력 시 <code>값이</code>가 아닌 <code>갑시</code>로 정확히 연음 분리되도록 개선했습니다.</li>
+              <li><strong>대문자·특수문자 왕복 일관성:</strong> <code>Г↔ㅖ</code>, <code>Ш↔ㅒ</code>, <code>Щ↔ㅙ</code>, <code>З↔ㅞ</code> 및 <code>ж/э/х/ъ/ё</code> 대소문자 매핑을 통일해 양방향 왕복 변환 시 원문이 손실되지 않습니다.</li>
+              <li><strong>단독 모음 및 호환 자모 안전 처리:</strong> 초성 없이 모음만 연속 입력되거나 <code>ㅘ/ㅚ/ㅝ/ㅟ/ㅢ</code>가 포함된 완성형·자모 텍스트도 안전하게 변환됩니다.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  
+
+    </div>
+    <div id="group-enc" class="view hidden">
+    <div class="codec-tabs c2">
+      <button id="codec-tab-enigma" type="button" class="codec-tab on"><span class="chip">3-rotor</span><span>Enigma I</span></button>
+      <button id="codec-tab-caesar" type="button" class="codec-tab"><span class="chip">+n</span><span>시저 암호 · 시저+</span></button>
+    </div>
+    <div id="codec-view-enigma" class="view">
+      <div class="bar">
+        <div class="seg">
+          <button id="en-tab-enc" type="button" class="seg-btn on">인코딩</button>
+          <button id="en-tab-dec" type="button" class="seg-btn">디코딩</button>
+        </div>
+        <span class="muted">에니그마는 대칭 구조라 같은 설정이면 인코딩과 디코딩이 같은 연산입니다.</span>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2 class="card-title">설정</h2>
+          <button id="en-reset" type="button" class="btn">기본값</button></div>
+        <div class="card-body">
+          <div id="en-rotors" class="cols3"></div>
+          <div class="row wrap2">
+            <span class="muted">리플렉터</span>
+            <select id="en-refl" class="input" style="width:72px"><option>B</option><option>C</option></select>
+            <span class="muted">플러그보드</span>
+            <input id="en-plug" type="text" class="input" style="width:260px" placeholder="예: AB CD EF (최대 10쌍)" spellcheck="false" />
+          </div>
+          <div id="en-error" class="alert hidden"></div>
+        </div>
+      </div>
+      <section class="panels">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" id="en-input-title">평문 입력</h2></div>
+          <div class="card-body">
+            <textarea id="en-input" rows="8" class="field" placeholder="A–Z 외 문자(공백, 숫자, 한글 등)는 그대로 통과합니다."></textarea>
+            <div class="meta"><span id="en-input-stats">0 글자</span>
+              <button id="en-clear" type="button" class="link-btn danger">내용 지우기</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" id="en-output-title">암호문</h2>
+            <button id="en-copy" type="button" class="btn primary">복사</button></div>
+          <div class="card-body">
+            <textarea id="en-output" rows="8" readonly class="field"></textarea>
+            <div class="meta"><span id="en-output-stats">출력: 0 글자</span>
+              <button id="en-swap" type="button" class="link-btn">결과를 입력으로 보내 반대 모드 →</button></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="codec-view-caesar" class="view hidden">
+      <div class="bar">
+        <div class="seg">
+          <button id="cae-tab-enc" type="button" class="seg-btn on">암호화</button>
+          <button id="cae-tab-dec" type="button" class="seg-btn">복호화</button>
+        </div>
+        <div class="optbar">
+          <span class="muted">이동량</span>
+          <button id="cae-minus" type="button" class="btn icon">−</button>
+          <input id="cae-shift" type="number" value="3" class="input" style="width:72px" />
+          <button id="cae-plus" type="button" class="btn icon">+</button>
+          <label class="check"><input id="cae-lat" type="checkbox" checked /> A–Z</label>
+          <label class="check"><input id="cae-cyr" type="checkbox" checked /> А–Я</label>
+          <label class="check"><input id="cae-dig" type="checkbox" checked /> 0–9</label>
+          <label class="check"><input id="cae-kor" type="checkbox" /> 한글 음절</label>
+          <label class="check"><input id="cae-plusmode" type="checkbox" /> 시저+ (누적)</label>
+          <span class="muted">초기화 주기</span>
+          <input id="cae-period" type="number" min="0" value="0" class="input" style="width:64px" title="0 = 초기화 안 함" />
+        </div>
+      </div>
+      <section class="panels">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" id="cae-input-title">평문 입력</h2></div>
+          <div class="card-body">
+            <textarea id="cae-input" rows="9" class="field" placeholder="텍스트를 입력하세요... (예: Hello → Khoor)"></textarea>
+            <div class="meta"><span id="cae-input-stats">0 글자</span>
+              <button id="cae-clear" type="button" class="link-btn danger">내용 지우기</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2 class="card-title" id="cae-output-title">암호문</h2>
+            <button id="cae-copy" type="button" class="btn primary">복사</button></div>
+          <div class="card-body">
+            <textarea id="cae-output" rows="9" readonly class="field"></textarea>
+            <div class="meta"><span id="cae-output-stats">출력: 0 글자</span>
+              <button id="cae-swap" type="button" class="link-btn">결과를 입력으로 보내 반대 모드 →</button></div>
+          </div>
+        </div>
+      </section>
+      <div class="card">
+        <button id="cae-brute-btn" type="button" class="acc-head"><span class="acc-title">전체 이동량 보기 (1–25, 복호화 후보)</span><svg id="cae-chev" class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"/></svg></button>
+        <div id="cae-brute-wrap" class="acc-body hidden"><pre id="cae-brute" class="codeblock"></pre></div>
+      </div>
+    </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    모든 인코딩 및 디코딩 연산은 브라우저 내부(클라이언트)에서만 처리되며 외부 서버로 전송되지 않습니다.
+  </footer>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. hb13.py 핵심 알고리즘 (JavaScript 이식)
+      // ==========================================
+      const B = 0xAC00; // '가'
+
+      /**
+       * 바이트 배열(Uint8Array)을 HB13 한글 문자열로 인코딩
+       * 파이썬의 enc(data: bytes) -> str 과 100% 동일
+       */
+      function enc(data) {
+        if (!(data instanceof Uint8Array)) {
+          data = new Uint8Array(data);
+        }
+
+        let bits = '';
+        for (let i = 0; i < data.length; i++) {
+          bits += data[i].toString(2).padStart(8, '0');
+        }
+
+        const pad = (13 - (bits.length % 13)) % 13;
+        if (pad > 0) {
+          bits += '0'.repeat(pad);
+        }
+
+        const out = [];
+        for (let i = 0; i < bits.length; i += 13) {
+          const chunk = bits.slice(i, i + 13);
+          const val = parseInt(chunk, 2);
+          out.push(String.fromCharCode(B + val));
+        }
+
+        out.push(String.fromCharCode(B + 8192 + pad));
+
+        return {
+          encoded: out.join(''),
+          pad,
+          byteLength: data.length,
+          bitLength: data.length * 8
+        };
+      }
+
+      /**
+       * HB13 한글 문자열을 바이트 배열(Uint8Array)로 디코딩
+       * 파이썬의 dec(text: str) -> bytes 와 100% 동일
+       */
+      function dec(text) {
+        const trimmed = text.trim();
+        if (trimmed.length === 0) {
+          return { bytes: new Uint8Array(0), pad: 0 };
+        }
+
+        const lastCode = trimmed.charCodeAt(trimmed.length - 1);
+        const pad = lastCode - B - 8192;
+
+        if (pad < 0 || pad > 12) {
+          throw new Error(
+            `마지막 패딩 표시 글자('${trimmed[trimmed.length - 1]}')가 올바르지 않습니다. (유효 범위: U+CC00 '찀' ~ U+CC0C '찌')`
+          );
+        }
+
+        const body = trimmed.slice(0, -1);
+        let bits = '';
+
+        for (let i = 0; i < body.length; i++) {
+          const code = body.charCodeAt(i);
+          const val = code - B;
+          if (val < 0 || val >= 8192) {
+            throw new Error(
+              `${i + 1}번째 글자('${body[i]}')가 HB13 데이터 범위(U+AC00 '가' ~ U+CBFF '쯿')를 벗어났습니다.`
+            );
+          }
+          bits += val.toString(2).padStart(13, '0');
+        }
+
+        if (bits.length < pad) {
+          throw new Error('데이터 비트 길이가 패딩 길이보다 짧아 복원할 수 없습니다.');
+        }
+
+        bits = bits.slice(0, bits.length - pad);
+
+        if (bits.length % 8 !== 0) {
+          throw new Error(`복원된 비트 길이(${bits.length}비트)가 8의 배수가 아닙니다. 입력 문자열이 손상되었을 수 있습니다.`);
+        }
+
+        const byteLen = bits.length / 8;
+        const result = new Uint8Array(byteLen);
+        for (let i = 0; i < byteLen; i++) {
+          result[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+        }
+
+        return { bytes: result, pad };
+      }
+
+      // ==========================================
+      // 1-B. Base64 인코딩 / 디코딩 유틸리티 (대용량 바이너리 안전)
+      // ==========================================
+      function encodeBase64(bytes, urlSafe = false, noPad = false) {
+        if (!(bytes instanceof Uint8Array)) {
+          bytes = new Uint8Array(bytes);
+        }
+        // 대용량 배열에서도 스택 오버플로우 없이 변환하기 위해 청크 단위로 처리
+        const CHUNK_SIZE = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+          const sub = bytes.subarray(i, i + CHUNK_SIZE);
+          binary += String.fromCharCode.apply(null, sub);
+        }
+        let b64 = btoa(binary);
+        if (urlSafe) {
+          b64 = b64.replace(/\+/g, '-').replace(/\//g, '_');
+          if (noPad) {
+            b64 = b64.replace(/=+$/, '');
+          }
+        }
+        return b64;
+      }
+
+      function decodeBase64(text) {
+        // 모든 공백 및 줄바꿈 제거
+        let cleaned = text.replace(/\s+/g, '');
+        if (cleaned.length === 0) {
+          return new Uint8Array(0);
+        }
+
+        // URL-Safe 문자를 표준 Base64 문자로 정규화
+        cleaned = cleaned.replace(/-/g, '+').replace(/_/g, '/');
+
+        // 허용되지 않는 문자 검사
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+          throw new Error('유효하지 않은 Base64 문자가 포함되어 있습니다. (허용 문자: A-Z, a-z, 0-9, +, /, -, _, =)');
+        }
+
+        // 패딩 보정 (길이가 4의 배수가 되도록)
+        const mod = cleaned.length % 4;
+        if (mod === 1) {
+          throw new Error('Base64 문자열 길이가 올바르지 않습니다. (4로 나눈 나머지가 1일 수 없습니다)');
+        }
+        if (mod > 0 && !cleaned.endsWith('=')) {
+          cleaned += '='.repeat(4 - mod);
+        }
+
+        try {
+          const binary = atob(cleaned);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return bytes;
+        } catch (e) {
+          throw new Error('Base64 디코딩에 실패했습니다. 패딩(=) 위치나 문자열 형식을 확인해 주세요.');
+        }
+      }
+
+      // 공용 HEX 덤프 포맷터
+      function formatHexDump(bytes) {
+        if (!bytes || bytes.length === 0) return '';
+        const lines = [];
+        for (let i = 0; i < bytes.length; i += 16) {
+          const slice = bytes.subarray(i, i + 16);
+          const offset = i.toString(16).padStart(8, '0');
+          const hexParts = [];
+          let ascii = '';
+          for (let j = 0; j < 16; j++) {
+            if (j < slice.length) {
+              const b = slice[j];
+              hexParts.push(b.toString(16).padStart(2, '0'));
+              ascii += (b >= 0x20 && b <= 0x7e) ? String.fromCharCode(b) : '.';
+            } else {
+              hexParts.push('  ');
+              ascii += ' ';
+            }
+          }
+          lines.push(`${offset}  ${hexParts.slice(0, 8).join(' ')}  ${hexParts.slice(8).join(' ')}  |${ascii}|`);
+        }
+        return lines.join('\n');
+      }
+
+      // ==========================================
+      // 1-C. 키릴 문자 ↔ 한글 변환기 (버그 수정 및 양방향 통일)
+      // ==========================================
+      const CYR_TO_JAMO = {
+        'й': 'ㅂ', 'ц': 'ㅈ', 'у': 'ㄷ', 'к': 'ㄱ', 'е': 'ㅅ', 'н': 'ㅛ', 'г': 'ㅕ', 'ш': 'ㅑ', 'щ': 'ㅐ', 'з': 'ㅔ',
+        'ф': 'ㅁ', 'ы': 'ㄴ', 'в': 'ㅇ', 'а': 'ㄹ', 'п': 'ㅎ', 'р': 'ㅗ', 'о': 'ㅓ', 'л': 'ㅏ', 'д': 'ㅣ', 'я': 'ㅋ',
+        'ч': 'ㅌ', 'с': 'ㅊ', 'м': 'ㅍ', 'и': 'ㅠ', 'т': 'ㅜ', 'ь': 'ㅡ', 'б': ',', 'ю': '.',
+        '.': '/', ',': '?', 'ж': ';', 'э': "'", 'х': '[', 'ъ': ']', 'ё': '`',
+
+        // 대문자: 쌍자음 및 이중모음 왕복 통일 (Г:ㅖ, Ш:ㅒ, Щ:ㅙ, З:ㅞ)
+        'Й': 'ㅃ', 'Ц': 'ㅉ', 'У': 'ㄸ', 'К': 'ㄲ', 'Е': 'ㅆ', 'Н': 'ㅛ', 'Г': 'ㅖ', 'Ш': 'ㅒ', 'Щ': 'ㅙ', 'З': 'ㅞ',
+        'Ф': 'ㅁ', 'Ы': 'ㄴ', 'В': 'ㅇ', 'А': 'ㄹ', 'П': 'ㅃ', 'Р': 'ㅗ', 'О': 'ㅓ', 'Л': 'ㅏ', 'Д': 'ㅣ', 'Я': 'ㅋ',
+        'Ч': 'ㅉ', 'С': 'ㅊ', 'М': 'ㅍ', 'И': 'ㅠ', 'Т': 'ㅜ', 'Ь': 'ㅡ', 'Б': ',', 'Ю': '.',
+        'Ж': ':', 'Э': '"', 'Х': '{', 'Ъ': '}', 'Ё': '~',
+        ' ': ' '
+      };
+
+      // 한글 자모/특수문자 -> 키릴 역매핑 (1:1 왕복 보장)
+      const JAMO_TO_CYR = {};
+      for (const [cyr, jamo] of Object.entries(CYR_TO_JAMO)) {
+        if (cyr === ' ' || cyr === cyr.toLowerCase()) {
+          JAMO_TO_CYR[jamo] = cyr;
+        }
+      }
+      Object.assign(JAMO_TO_CYR, {
+        'ㅃ': 'Й', 'ㅉ': 'Ц', 'ㄸ': 'У', 'ㄲ': 'К', 'ㅆ': 'Е',
+        'ㅖ': 'Г', 'ㅒ': 'Ш', 'ㅙ': 'Щ', 'ㅞ': 'З',
+        '/': '.', '?': ',', ';': 'ж', "'": 'э', '[': 'х', ']': 'ъ', '`': 'ё',
+        ':': 'Ж', '"': 'Э', '{': 'Х', '}': 'Ъ', '~': 'Ё', ' ': ' '
+      });
+
+      const CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+      const JUNGSUNG_LIST = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+      const JONGSUNG_LIST = ['', 'ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+      const JONGSUNG_SPLIT_MAP = {
+        'ㄳ': ['ㄱ','ㅅ'], 'ㄵ': ['ㄴ','ㅈ'], 'ㄶ': ['ㄴ','ㅎ'],
+        'ㄺ': ['ㄹ','ㄱ'], 'ㄻ': ['ㄹ','ㅁ'], 'ㄼ': ['ㄹ','ㅂ'],
+        'ㄽ': ['ㄹ','ㅅ'], 'ㄾ': ['ㄹ','ㅌ'], 'ㄿ': ['ㄹ','ㅍ'], 'ㅀ': ['ㄹ','ㅎ'],
+        'ㅄ': ['ㅂ','ㅅ']
+      };
+
+      const JUNG_COMBINE = {
+        'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ',
+        'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ',
+        'ㅡㅣ': 'ㅢ'
+      };
+
+      const COMPLEX_JUNG_DECOMP = {
+        'ㅘ': ['ㅗ', 'ㅏ'],
+        'ㅚ': ['ㅗ', 'ㅣ'],
+        'ㅝ': ['ㅜ', 'ㅓ'],
+        'ㅟ': ['ㅜ', 'ㅣ'],
+        'ㅢ': ['ㅡ', 'ㅣ']
+      };
+
+      function getJamoType(jamo) {
+        const types = [];
+        if (CHOSUNG_LIST.includes(jamo)) types.push('chosung');
+        if (JUNGSUNG_LIST.includes(jamo)) types.push('jungsung');
+        if (jamo !== '' && JONGSUNG_LIST.includes(jamo)) types.push('jongsung');
+        return types;
+      }
+
+      function composeHangul(cho, jung, jong = '') {
+        if (!cho || !jung) return null;
+        const choIdx = CHOSUNG_LIST.indexOf(cho);
+        const jungIdx = JUNGSUNG_LIST.indexOf(jung);
+        const jongIdx = JONGSUNG_LIST.indexOf(jong);
+        if (choIdx < 0 || jungIdx < 0 || jongIdx < 0) return null;
+        return String.fromCharCode(0xAC00 + choIdx * 21 * 28 + jungIdx * 28 + jongIdx);
+      }
+
+      const JONG_COMBINE = {};
+      for (const [k, [a, b]] of Object.entries(JONGSUNG_SPLIT_MAP)) JONG_COMBINE[a + b] = k;
+      const JONG_OK = new Set(JONGSUNG_LIST.filter(Boolean));
+
+      function convertCyrillicToKorean(rawText) {
+        const seq = Array.from(rawText, ch => (ch in CYR_TO_JAMO ? CYR_TO_JAMO[ch] : ch));
+        let out = '', cho = '', jung = '', jong = '';
+        const flush = () => {
+          out += (cho && jung) ? composeHangul(cho, jung, jong) : cho + jung;
+          cho = jung = jong = '';
+        };
+        for (const j of seq) {
+          if (JUNGSUNG_LIST.includes(j)) {
+            if (jong) {
+              // 받침 뒤 모음: 겹받침은 뒤 자음만, 홑받침은 통째로 다음 초성으로 이동
+              const sp = JONGSUNG_SPLIT_MAP[jong];
+              out += composeHangul(cho, jung, sp ? sp[0] : '');
+              cho = sp ? sp[1] : jong; jung = j; jong = '';
+            } else if (!jung) {
+              jung = j;
+            } else if (JUNG_COMBINE[jung + j]) {
+              jung = JUNG_COMBINE[jung + j];
+            } else {
+              flush(); jung = j;
+            }
+          } else if (CHOSUNG_LIST.includes(j)) {
+            if (!cho) { if (jung) flush(); cho = j; }
+            else if (!jung) { flush(); cho = j; }
+            else if (!jong) { if (JONG_OK.has(j)) jong = j; else { flush(); cho = j; } }
+            else if (JONG_COMBINE[jong + j]) jong = JONG_COMBINE[jong + j];
+            else { flush(); cho = j; }
+          } else {
+            flush(); out += j;
+          }
+        }
+        flush();
+        return out;
+      }
+
+      function decomposeKoreanChar(ch) {
+        const code = ch.charCodeAt(0);
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          const offset = code - 0xAC00;
+          const cho = CHOSUNG_LIST[Math.floor(offset / 588)];
+          const jung = JUNGSUNG_LIST[Math.floor((offset % 588) / 28)];
+          const jong = JONGSUNG_LIST[offset % 28];
+
+          const seq = [cho];
+          if (COMPLEX_JUNG_DECOMP[jung]) {
+            seq.push(...COMPLEX_JUNG_DECOMP[jung]);
+          } else {
+            seq.push(jung);
+          }
+          if (jong) {
+            if (JONGSUNG_SPLIT_MAP[jong]) {
+              seq.push(...JONGSUNG_SPLIT_MAP[jong]);
+            } else {
+              seq.push(jong);
+            }
+          }
+          return seq;
+        }
+        if (COMPLEX_JUNG_DECOMP[ch]) {
+          return COMPLEX_JUNG_DECOMP[ch];
+        }
+        if (JONGSUNG_SPLIT_MAP[ch]) {
+          return JONGSUNG_SPLIT_MAP[ch];
+        }
+        return [ch];
+      }
+
+      function convertKoreanToCyrillic(koreanText) {
+        let out = '';
+        for (const ch of koreanText) {
+          const jamos = decomposeKoreanChar(ch);
+          for (const jamo of jamos) {
+            out += (jamo in JAMO_TO_CYR) ? JAMO_TO_CYR[jamo] : jamo;
+          }
+        }
+        return out;
+      }
+
+      // ==========================================
+      // 2. 상태 관리 및 DOM 헬퍼
+      // ==========================================
+      const $ = (id) => document.getElementById(id);
+      const HEAD = {
+        hb13:     ['가',  'HB13 · 한글 13비트 인코딩', '13-bit 한글(Base-8192) 인코더/디코더 · hb13.py 호환'],
+        base64:   ['64',  'Base64', '표준 / URL-Safe Base64 인코딩 · 디코딩'],
+        cyrillic: ['Я한', '키릴 ↔ 한글', '러시아어 자판 대응 양방향 변환 (연음 규칙 적용)'],
+        caesar:   ['+n',  '시저 암호', '라틴 · 키릴 · 숫자 · 한글 시프트, 시저+ (누적 이동)'],
+        enigma:   ['E1',  'Enigma I', '독일 육군·공군 3로터 에니그마 · 리플렉터 B/C · 플러그보드 · 더블 스텝']
+      };
+      const setHeading = (k) => {
+        const [badge, title, desc] = HEAD[k];
+        $('header-logo-badge').textContent = badge;
+        $('header-title').textContent = title;
+        $('header-desc').textContent = desc;
+      };
+      const lazy = (fn) => { let t = 0; return () => { cancelAnimationFrame(t); t = requestAnimationFrame(fn); }; };
+      const textEncoder = new TextEncoder();
+      const utf8StrictDecoder = new TextDecoder('utf-8', { fatal: true });
+      const utf8LossyDecoder = new TextDecoder('utf-8', { fatal: false });
+
+      const state = {
+        activeCodec: 'hb13', // 'hb13' | 'base64' | 'cyrillic'
+        mainTab: 'encode',   // 'encode' | 'decode'
+        encSource: 'text',   // 'text' | 'file'
+        encFileBytes: null,
+        encFileName: '',
+        decView: 'utf8',     // 'utf8' | 'hex'
+        decBytes: new Uint8Array(0),
+
+        b64MainTab: 'encode',
+        b64EncSource: 'text',
+        b64EncFileBytes: null,
+        b64EncFileName: '',
+        b64DecView: 'utf8',
+        b64DecBytes: new Uint8Array(0),
+        b64Variant: 'std',   // 'std' | 'urlsafe'
+        b64NoPad: false,
+
+        cyrMode: 'toKor'     // 'toKor' | 'toRus'
+      };
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.textContent = message;
+        $('toast-container').appendChild(toast);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 200);
+        }, 2200);
+      }
+
+      function copyToClipboard(text, label = '내용') {
+        if (!text) {
+          showToast(`복사할 ${label}이(가) 없습니다.`, 'error');
+          return;
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(`${label}이(가) 클립보드에 복사되었습니다.`, 'success'),
+            () => showToast('클립보드 복사에 실패했습니다.', 'error'));
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(`${label}이(가) 클립보드에 복사되었습니다.`, 'success');
+        } catch (err) {
+          showToast('클립보드 복사에 실패했습니다.', 'error');
+        } finally {
+          document.body.removeChild(temp);
+        }
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // ==========================================
+      // 3. HB13 실행 및 UI 렌더링 함수
+      // ==========================================
+      function runEncode() {
+        let sourceBytes;
+        if (state.encSource === 'text') {
+          sourceBytes = textEncoder.encode($('enc-input-text').value);
+        } else {
+          sourceBytes = state.encFileBytes || new Uint8Array(0);
+        }
+
+        $('enc-input-stats').textContent = `${sourceBytes.length.toLocaleString()} 바이트 (${(sourceBytes.length * 8).toLocaleString()} 비트)`;
+
+        if (sourceBytes.length === 0) {
+          $('enc-output-text').value = '';
+          $('enc-output-stats').textContent = '출력: 0 글자 (패딩: 0비트)';
+          return;
+        }
+
+        const { encoded, pad } = enc(sourceBytes);
+        $('enc-output-text').value = encoded;
+        $('enc-output-stats').textContent = `출력: ${encoded.length.toLocaleString()} 글자 (패딩: ${pad}비트)`;
+      }
+
+      function renderDecodedOutput() {
+        const bytes = state.decBytes;
+        if (!bytes || bytes.length === 0) {
+          $('dec-output-text').value = '';
+          $('dec-utf8-status').textContent = '';
+          return;
+        }
+
+        if (state.decView === 'hex') {
+          $('dec-output-text').value = formatHexDump(bytes);
+        } else {
+          try {
+            $('dec-output-text').value = utf8StrictDecoder.decode(bytes);
+            $('dec-utf8-status').textContent = '유효한 UTF-8 문자열';
+          } catch (e) {
+            $('dec-output-text').value = utf8LossyDecoder.decode(bytes);
+            $('dec-utf8-status').textContent = '바이너리 데이터 (일부 손실 표시)';
+          }
+        }
+      }
+
+      function runDecode() {
+        const raw = $('dec-input-text').value;
+        const trimmed = raw.trim();
+        $('dec-input-stats').textContent = `${trimmed.length.toLocaleString()} 글자`;
+
+        const errBox = $('dec-error-box');
+        if (trimmed.length === 0) {
+          errBox.classList.add('hidden');
+          state.decBytes = new Uint8Array(0);
+          $('dec-output-stats').textContent = '복원 크기: 0 바이트';
+          renderDecodedOutput();
+          return;
+        }
+
+        try {
+          const { bytes } = dec(trimmed);
+          errBox.classList.add('hidden');
+          state.decBytes = bytes;
+          $('dec-output-stats').textContent = `복원 크기: ${bytes.length.toLocaleString()} 바이트`;
+          renderDecodedOutput();
+        } catch (err) {
+          $('dec-error-msg').textContent = err.message;
+          errBox.classList.remove('hidden');
+          state.decBytes = new Uint8Array(0);
+          $('dec-output-text').value = '';
+          $('dec-output-stats').textContent = '복원 크기: 0 바이트';
+          $('dec-utf8-status').textContent = '';
+        }
+      }
+
+      // ==========================================
+      // 4. Base64 실행 및 UI 렌더링 함수
+      // ==========================================
+      function runBase64Encode() {
+        let sourceBytes;
+        if (state.b64EncSource === 'text') {
+          sourceBytes = textEncoder.encode($('b64-enc-input-text').value);
+        } else {
+          sourceBytes = state.b64EncFileBytes || new Uint8Array(0);
+        }
+
+        $('b64-enc-input-stats').textContent = `${sourceBytes.length.toLocaleString()} 바이트 (${(sourceBytes.length * 8).toLocaleString()} 비트)`;
+
+        if (sourceBytes.length === 0) {
+          $('b64-enc-output-text').value = '';
+          $('b64-enc-output-stats').textContent = '출력: 0 글자 (크기 변화: 0%)';
+          return;
+        }
+
+        const encoded = encodeBase64(sourceBytes, state.b64Variant === 'urlsafe', state.b64NoPad);
+        const ratio = (((encoded.length - sourceBytes.length) / sourceBytes.length) * 100).toFixed(1);
+        const sign = Number(ratio) >= 0 ? '+' : '';
+        $('b64-enc-output-text').value = encoded;
+        $('b64-enc-output-stats').textContent = `출력: ${encoded.length.toLocaleString()} 글자 (크기 변화: ${sign}${ratio}%)`;
+      }
+
+      function renderBase64DecodedOutput() {
+        const bytes = state.b64DecBytes;
+        if (!bytes || bytes.length === 0) {
+          $('b64-dec-output-text').value = '';
+          $('b64-dec-utf8-status').textContent = '';
+          return;
+        }
+
+        if (state.b64DecView === 'hex') {
+          $('b64-dec-output-text').value = formatHexDump(bytes);
+        } else {
+          try {
+            $('b64-dec-output-text').value = utf8StrictDecoder.decode(bytes);
+            $('b64-dec-utf8-status').textContent = '유효한 UTF-8 문자열';
+          } catch (e) {
+            $('b64-dec-output-text').value = utf8LossyDecoder.decode(bytes);
+            $('b64-dec-utf8-status').textContent = '바이너리 데이터 (일부 손실 표시)';
+          }
+        }
+      }
+
+      function runBase64Decode() {
+        const raw = $('b64-dec-input-text').value;
+        const cleanedLen = raw.replace(/\s+/g, '').length;
+        $('b64-dec-input-stats').textContent = `${cleanedLen.toLocaleString()} 글자`;
+
+        const errBox = $('b64-dec-error-box');
+        if (cleanedLen === 0) {
+          errBox.classList.add('hidden');
+          state.b64DecBytes = new Uint8Array(0);
+          $('b64-dec-output-stats').textContent = '복원 크기: 0 바이트';
+          renderBase64DecodedOutput();
+          return;
+        }
+
+        try {
+          const bytes = decodeBase64(raw);
+          errBox.classList.add('hidden');
+          state.b64DecBytes = bytes;
+          $('b64-dec-output-stats').textContent = `복원 크기: ${bytes.length.toLocaleString()} 바이트`;
+          renderBase64DecodedOutput();
+        } catch (err) {
+          $('b64-dec-error-msg').textContent = err.message;
+          errBox.classList.remove('hidden');
+          state.b64DecBytes = new Uint8Array(0);
+          $('b64-dec-output-text').value = '';
+          $('b64-dec-output-stats').textContent = '복원 크기: 0 바이트';
+          $('b64-dec-utf8-status').textContent = '';
+        }
+      }
+
+      // ==========================================
+      // 5. 최상위 코덱 탭 전환 (HB13 <-> Base64 <-> Cyrillic)
+      // ==========================================
+      function switchCodecTab(codec) {
+        state.activeCodec = codec;
+        const map = { hb13: '가', base64: '64', cyrillic: 'Я한' };
+        for (const [k, badge] of Object.entries(map)) {
+          $('codec-view-' + k).classList.toggle('hidden', k !== codec);
+          $('codec-tab-' + k).classList.toggle('on', k === codec);
+          if (k === codec && !$('group-obf').classList.contains('hidden')) setHeading(k);
+        }
+      }
+
+      // HB13 탭 & 소스 전환
+      function switchMainTab(tab) {
+        state.mainTab = tab;
+        const isEnc = tab === 'encode';
+        $('panel-encode').classList.toggle('hidden', !isEnc);
+        $('panel-encode').classList.toggle('grid', isEnc);
+        $('panel-decode').classList.toggle('hidden', isEnc);
+        $('panel-decode').classList.toggle('grid', !isEnc);
+
+        $('tab-encode').classList.toggle('on', isEnc);
+        $('tab-decode').classList.toggle('on', !isEnc);
+
+        $('cli-preview').textContent = isEnc
+          ? 'python3 hb13.py enc < input.bin > output.txt'
+          : 'python3 hb13.py dec < encoded.txt > restored.bin';
+      }
+
+      function switchEncSource(src) {
+        state.encSource = src;
+        const isText = src === 'text';
+        $('enc-text-wrapper').classList.toggle('hidden', !isText);
+        $('enc-file-wrapper').classList.toggle('hidden', isText);
+        $('enc-file-wrapper').classList.toggle('flex', !isText);
+
+        $('enc-src-text-btn').classList.toggle('on', isText);
+        $('enc-src-file-btn').classList.toggle('on', !isText);
+        runEncode();
+      }
+
+      function switchDecView(view) {
+        state.decView = view;
+        const isUtf8 = view === 'utf8';
+        $('dec-view-utf8-btn').classList.toggle('on', isUtf8);
+        $('dec-view-hex-btn').classList.toggle('on', !isUtf8);
+        renderDecodedOutput();
+      }
+
+      // Base64 탭 & 소스 전환
+      function switchBase64MainTab(tab) {
+        state.b64MainTab = tab;
+        const isEnc = tab === 'encode';
+        $('b64-panel-encode').classList.toggle('hidden', !isEnc);
+        $('b64-panel-encode').classList.toggle('grid', isEnc);
+        $('b64-panel-decode').classList.toggle('hidden', isEnc);
+        $('b64-panel-decode').classList.toggle('grid', !isEnc);
+
+        $('b64-tab-encode').classList.toggle('on', isEnc);
+        $('b64-tab-decode').classList.toggle('on', !isEnc);
+      }
+
+      function switchBase64EncSource(src) {
+        state.b64EncSource = src;
+        const isText = src === 'text';
+        $('b64-enc-text-wrapper').classList.toggle('hidden', !isText);
+        $('b64-enc-file-wrapper').classList.toggle('hidden', isText);
+        $('b64-enc-file-wrapper').classList.toggle('flex', !isText);
+
+        $('b64-enc-src-text-btn').classList.toggle('on', isText);
+        $('b64-enc-src-file-btn').classList.toggle('on', !isText);
+        runBase64Encode();
+      }
+
+      function switchBase64DecView(view) {
+        state.b64DecView = view;
+        const isUtf8 = view === 'utf8';
+        $('b64-dec-view-utf8-btn').classList.toggle('on', isUtf8);
+        $('b64-dec-view-hex-btn').classList.toggle('on', !isUtf8);
+        renderBase64DecodedOutput();
+      }
+
+      // 키릴 ↔ 한글 변환 모드 및 실행
+      function switchCyrillicMode(mode) {
+        state.cyrMode = mode;
+        const isToKor = mode === 'toKor';
+
+        $('cyr-tab-to-kor').classList.toggle('on', isToKor);
+        $('cyr-tab-to-rus').classList.toggle('on', !isToKor);
+
+        $('cyr-input-title').textContent = isToKor
+          ? '키릴 문자 입력 (러시아어 자판)'
+          : '한글 입력 (완성형 · 자모 · 특수문자)';
+        $('cyr-output-title').textContent = isToKor
+          ? '변환된 한글 (연음 규칙 적용)'
+          : '변환된 키릴 문자 (자판 대응)';
+        $('cyr-input-text').placeholder = isToKor
+          ? '키릴 문자를 입력하세요... (예: выыгщплей! → 안녕하세요!)'
+          : '한글을 입력하세요... (예: 안녕하세요! → выыгщплей!)';
+
+        runCyrillicConvert();
+      }
+
+      function runCyrillicConvert() {
+        const input = $('cyr-input-text').value;
+        $('cyr-input-stats').textContent = `${input.length.toLocaleString()} 글자`;
+        const converted = state.cyrMode === 'toKor'
+          ? convertCyrillicToKorean(input)
+          : convertKoreanToCyrillic(input);
+        $('cyr-output-text').value = converted;
+        $('cyr-output-stats').textContent = `출력: ${converted.length.toLocaleString()} 글자`;
+      }
+
+      // 파일 업로드 유틸리티
+      function bindFileUpload(fileInputEl, dropzoneEl, infoEl, onLoaded) {
+        const handleFile = (file) => {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const bytes = new Uint8Array(reader.result);
+            infoEl.textContent = `${file.name} (${bytes.length.toLocaleString()} 바이트)`;
+            infoEl.classList.remove('hidden');
+            onLoaded(bytes, file.name);
+            showToast(`'${file.name}' 파일을 불러왔습니다.`, 'success');
+          };
+          reader.readAsArrayBuffer(file);
+        };
+
+        fileInputEl.addEventListener('change', (e) => handleFile(e.target.files[0]));
+        dropzoneEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzoneEl.classList.add('drag');
+        });
+        dropzoneEl.addEventListener('dragleave', () => {
+          dropzoneEl.classList.remove('drag');
+        });
+        dropzoneEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzoneEl.classList.remove('drag');
+          if (e.dataTransfer.files.length > 0) {
+            handleFile(e.dataTransfer.files[0]);
+          }
+        });
+      }
+
+      // ==========================================
+      // 6. 전체 이벤트 리스너 바인딩
+      // ==========================================
+      // 최상위 코덱 탭
+      $('codec-tab-hb13').addEventListener('click', () => switchCodecTab('hb13'));
+      $('codec-tab-base64').addEventListener('click', () => switchCodecTab('base64'));
+      $('codec-tab-cyrillic').addEventListener('click', () => switchCodecTab('cyrillic'));
+
+      // 테마 전환
+      $('btn-theme').addEventListener('click', () => {
+        const root = document.documentElement; root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+
+      // HB13 이벤트
+      $('tab-encode').addEventListener('click', () => switchMainTab('encode'));
+      $('tab-decode').addEventListener('click', () => switchMainTab('decode'));
+      $('enc-src-text-btn').addEventListener('click', () => switchEncSource('text'));
+      $('enc-src-file-btn').addEventListener('click', () => switchEncSource('file'));
+      $('enc-input-text').addEventListener('input', lazy(runEncode));
+      $('btn-enc-clear').addEventListener('click', () => {
+        $('enc-input-text').value = '';
+        runEncode();
+      });
+      $('btn-copy-encoded').addEventListener('click', () => copyToClipboard($('enc-output-text').value, 'HB13 인코딩 결과'));
+      $('btn-download-encoded').addEventListener('click', () => {
+        const val = $('enc-output-text').value;
+        if (!val) return showToast('저장할 인코딩 결과가 없습니다.', 'error');
+        downloadBlob(new Blob([val], { type: 'text/plain;charset=utf-8' }), 'hb13_encoded.txt');
+      });
+      $('btn-send-to-decode').addEventListener('click', () => {
+        const val = $('enc-output-text').value;
+        if (!val) return showToast('전달할 인코딩 결과가 없습니다.', 'error');
+        switchMainTab('decode');
+        $('dec-input-text').value = val;
+        runDecode();
+      });
+
+      bindFileUpload($('enc-file-input'), $('enc-dropzone'), $('enc-file-info'), (bytes, name) => {
+        state.encFileBytes = bytes;
+        state.encFileName = name;
+        runEncode();
+      });
+
+      $('dec-input-text').addEventListener('input', lazy(runDecode));
+      $('btn-dec-clear').addEventListener('click', () => {
+        $('dec-input-text').value = '';
+        runDecode();
+      });
+      $('dec-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          $('dec-input-text').value = reader.result;
+          runDecode();
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+      $('dec-view-utf8-btn').addEventListener('click', () => switchDecView('utf8'));
+      $('dec-view-hex-btn').addEventListener('click', () => switchDecView('hex'));
+      $('btn-copy-decoded').addEventListener('click', () => copyToClipboard($('dec-output-text').value, '복원 데이터'));
+      $('btn-download-decoded').addEventListener('click', () => {
+        if (!state.decBytes || state.decBytes.length === 0) {
+          return showToast('다운로드할 복원 데이터가 없습니다.', 'error');
+        }
+        const filename = $('dec-filename').value.trim() || 'decoded.bin';
+        downloadBlob(new Blob([state.decBytes], { type: 'application/octet-stream' }), filename);
+      });
+
+      $('btn-toggle-info').addEventListener('click', () => {
+        const content = $('info-content');
+        const isHidden = content.classList.contains('hidden');
+        content.classList.toggle('hidden', !isHidden);
+        content.classList.toggle('grid', isHidden);
+        $('icon-chevron').classList.toggle('rot', isHidden);
+      });
+      $('btn-copy-py').addEventListener('click', () => copyToClipboard($('py-source-code').textContent, '파이썬 코드'));
+
+      // Base64 이벤트
+      $('b64-tab-encode').addEventListener('click', () => switchBase64MainTab('encode'));
+      $('b64-tab-decode').addEventListener('click', () => switchBase64MainTab('decode'));
+      $('b64-enc-src-text-btn').addEventListener('click', () => switchBase64EncSource('text'));
+      $('b64-enc-src-file-btn').addEventListener('click', () => switchBase64EncSource('file'));
+
+      $('b64-variant-std').addEventListener('click', () => {
+        state.b64Variant = 'std';
+        $('b64-variant-std').classList.add('on');
+        $('b64-variant-url').classList.remove('on');
+        $('b64-nopad-label').classList.add('hidden');
+        $('b64-nopad-label').classList.remove('inline-flex');
+        runBase64Encode();
+      });
+      $('b64-variant-url').addEventListener('click', () => {
+        state.b64Variant = 'urlsafe';
+        $('b64-variant-url').classList.add('on');
+        $('b64-variant-std').classList.remove('on');
+        $('b64-nopad-label').classList.remove('hidden');
+        $('b64-nopad-label').classList.add('inline-flex');
+        runBase64Encode();
+      });
+      $('b64-nopad-checkbox').addEventListener('change', (e) => {
+        state.b64NoPad = e.target.checked;
+        runBase64Encode();
+      });
+
+      $('b64-enc-input-text').addEventListener('input', lazy(runBase64Encode));
+      $('btn-b64-enc-clear').addEventListener('click', () => {
+        $('b64-enc-input-text').value = '';
+        runBase64Encode();
+      });
+      $('btn-b64-copy-encoded').addEventListener('click', () => copyToClipboard($('b64-enc-output-text').value, 'Base64 인코딩 결과'));
+      $('btn-b64-download-encoded').addEventListener('click', () => {
+        const val = $('b64-enc-output-text').value;
+        if (!val) return showToast('저장할 Base64 결과가 없습니다.', 'error');
+        downloadBlob(new Blob([val], { type: 'text/plain;charset=utf-8' }), 'base64_encoded.txt');
+      });
+      $('btn-b64-send-to-decode').addEventListener('click', () => {
+        const val = $('b64-enc-output-text').value;
+        if (!val) return showToast('전달할 Base64 결과가 없습니다.', 'error');
+        switchBase64MainTab('decode');
+        $('b64-dec-input-text').value = val;
+        runBase64Decode();
+      });
+
+      bindFileUpload($('b64-enc-file-input'), $('b64-enc-dropzone'), $('b64-enc-file-info'), (bytes, name) => {
+        state.b64EncFileBytes = bytes;
+        state.b64EncFileName = name;
+        runBase64Encode();
+      });
+
+      $('b64-dec-input-text').addEventListener('input', lazy(runBase64Decode));
+      $('btn-b64-dec-clear').addEventListener('click', () => {
+        $('b64-dec-input-text').value = '';
+        runBase64Decode();
+      });
+      $('b64-dec-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          $('b64-dec-input-text').value = reader.result;
+          runBase64Decode();
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+      $('b64-dec-view-utf8-btn').addEventListener('click', () => switchBase64DecView('utf8'));
+      $('b64-dec-view-hex-btn').addEventListener('click', () => switchBase64DecView('hex'));
+      $('btn-b64-copy-decoded').addEventListener('click', () => copyToClipboard($('b64-dec-output-text').value, '복원 데이터'));
+      $('btn-b64-download-decoded').addEventListener('click', () => {
+        if (!state.b64DecBytes || state.b64DecBytes.length === 0) {
+          return showToast('다운로드할 복원 데이터가 없습니다.', 'error');
+        }
+        const filename = $('b64-dec-filename').value.trim() || 'decoded_base64.bin';
+        downloadBlob(new Blob([state.b64DecBytes], { type: 'application/octet-stream' }), filename);
+      });
+
+      // 키릴 ↔ 한글 변환기 이벤트
+      $('cyr-tab-to-kor').addEventListener('click', () => switchCyrillicMode('toKor'));
+      $('cyr-tab-to-rus').addEventListener('click', () => switchCyrillicMode('toRus'));
+      $('btn-cyr-swap-mode').addEventListener('click', () => {
+        switchCyrillicMode(state.cyrMode === 'toKor' ? 'toRus' : 'toKor');
+      });
+      $('cyr-input-text').addEventListener('input', lazy(runCyrillicConvert));
+      $('btn-cyr-clear').addEventListener('click', () => {
+        $('cyr-input-text').value = '';
+        runCyrillicConvert();
+      });
+      $('btn-cyr-copy').addEventListener('click', () => copyToClipboard($('cyr-output-text').value, '변환 결과'));
+      $('btn-cyr-roundtrip').addEventListener('click', () => {
+        const out = $('cyr-output-text').value;
+        if (!out) return showToast('왕복 테스트할 출력 내용이 없습니다.', 'error');
+        const nextMode = state.cyrMode === 'toKor' ? 'toRus' : 'toKor';
+        switchCyrillicMode(nextMode);
+        $('cyr-input-text').value = out;
+        runCyrillicConvert();
+        showToast('결과를 입력창으로 전달해 역변환했습니다.', 'success');
+      });
+
+      // 프리셋 버튼 핸들러
+      $('btn-cyr-preset-hello').addEventListener('click', () => {
+        switchCyrillicMode('toKor');
+        $('cyr-input-text').value = 'выыгщплей! ьлвщ плщв';
+        runCyrillicConvert();
+      });
+
+      $('btn-cyr-preset-linking').addEventListener('click', () => {
+        switchCyrillicMode('toKor');
+        $('cyr-input-text').value = 'кляеочд влагао (값어치·읽어 연음 테스트)';
+        runCyrillicConvert();
+      });
+
+      $('btn-cyr-preset-roundtrip').addEventListener('click', () => {
+        switchCyrillicMode('toRus');
+        $('cyr-input-text').value = '쌍자음(ㅃㅉㄸㄲㅆ) · 이중모음(예ㅒㅙㅞ와외워위ㅢ) · 특수문자(/ ? ; \' [ ] : " { } ` ~)';
+        runCyrillicConvert();
+      });
+
+      $('btn-toggle-cyr-cheatsheet').addEventListener('click', () => {
+        const content = $('cyr-cheatsheet-content');
+        const chevron = $('icon-cyr-chevron');
+        const isHidden = content.classList.contains('hidden');
+        if (isHidden) {
+          content.classList.remove('hidden');
+          chevron.classList.add('rot');
+        } else {
+          content.classList.add('hidden');
+          chevron.classList.remove('rot');
+        }
+      });
+
+
+      // ---------- 시저 암호 ----------
+      const RU_L = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', RU_U = RU_L.toUpperCase();
+      const mod = (a, n) => ((a % n) + n) % n;
+      let caeMode = 'enc';
+      function caesar(text, k, o) {
+        let out = '', n = 0;
+        for (const ch of text) {
+          const c = ch.codePointAt(0);
+          let r = ch, hit = false;
+          // 시저+: n번째 글자(변환 대상만 카운트)는 k*(n+1)칸, 주기가 있으면 주기마다 k*1로 리셋
+          const kk = o.plus ? k * (o.period > 0 ? (n % o.period) + 1 : n + 1) : k;
+          if (o.lat && ((c >= 65 && c <= 90) || (c >= 97 && c <= 122))) {
+            const b = c < 97 ? 65 : 97;
+            r = String.fromCharCode(b + mod(c - b + kk, 26)); hit = true;
+          } else if (o.cyr) {
+            let i = RU_L.indexOf(ch);
+            if (i >= 0) { r = RU_L[mod(i + kk, 33)]; hit = true; }
+            else if ((i = RU_U.indexOf(ch)) >= 0) { r = RU_U[mod(i + kk, 33)]; hit = true; }
+          }
+          if (o.dig && c >= 48 && c <= 57) { r = String.fromCharCode(48 + mod(c - 48 + kk, 10)); hit = true; }
+          if (o.kor && c >= 0xAC00 && c <= 0xD7A3) { r = String.fromCharCode(0xAC00 + mod(c - 0xAC00 + kk, 11172)); hit = true; }
+          if (hit) n++;
+          out += r;
+        }
+        return out;
+      }
+      const caeOpts = () => ({ lat: $('cae-lat').checked, cyr: $('cae-cyr').checked, dig: $('cae-dig').checked, kor: $('cae-kor').checked, plus: $('cae-plusmode').checked, period: Math.max(0, parseInt($('cae-period').value, 10) || 0) });
+      function runCaesar() {
+        const o = caeOpts(), inp = $('cae-input').value;
+        const k = (parseInt($('cae-shift').value, 10) || 0) * (caeMode === 'dec' ? -1 : 1);
+        const out = caesar(inp, k, o);
+        $('cae-output').value = out;
+        $('cae-input-stats').textContent = `${[...inp].length.toLocaleString()} 글자`;
+        $('cae-output-stats').textContent = `출력: ${[...out].length.toLocaleString()} 글자`;
+        if (!$('cae-brute-wrap').classList.contains('hidden')) {
+          $('cae-brute').textContent = Array.from({ length: 25 }, (_, i) =>
+            `${String(i + 1).padStart(2)} | ${caesar(inp, -(i + 1), o).slice(0, 80).replace(/\n/g, ' ')}`).join('\n');
+        }
+      }
+      function switchCaesarMode(mode) {
+        caeMode = mode;
+        const enc = mode === 'enc';
+        $('cae-tab-enc').classList.toggle('on', enc);
+        $('cae-tab-dec').classList.toggle('on', !enc);
+        $('cae-input-title').textContent = enc ? '평문 입력' : '암호문 입력';
+        $('cae-output-title').textContent = enc ? '암호문' : '복호화 결과';
+        runCaesar();
+      }
+      $('codec-tab-caesar').addEventListener('click', () => switchEncTab('caesar'));
+      $('codec-tab-enigma').addEventListener('click', () => switchEncTab('enigma'));
+      $('cae-tab-enc').addEventListener('click', () => switchCaesarMode('enc'));
+      $('cae-tab-dec').addEventListener('click', () => switchCaesarMode('dec'));
+      ['cae-input', 'cae-shift', 'cae-period', 'cae-lat', 'cae-cyr', 'cae-dig', 'cae-kor', 'cae-plusmode'].forEach(id =>
+        $(id).addEventListener(id === 'cae-input' || id === 'cae-shift' || id === 'cae-period' ? 'input' : 'change', lazy(runCaesar)));
+      const bump = (d) => { $('cae-shift').value = (parseInt($('cae-shift').value, 10) || 0) + d; runCaesar(); };
+      $('cae-minus').addEventListener('click', () => bump(-1));
+      $('cae-plus').addEventListener('click', () => bump(1));
+      $('cae-clear').addEventListener('click', () => { $('cae-input').value = ''; runCaesar(); });
+      $('cae-copy').addEventListener('click', () => copyToClipboard($('cae-output').value, '변환 결과'));
+      $('cae-swap').addEventListener('click', () => {
+        const out = $('cae-output').value;
+        if (!out) return showToast('보낼 결과가 없습니다.', 'error');
+        $('cae-input').value = out;
+        switchCaesarMode(caeMode === 'enc' ? 'dec' : 'enc');
+      });
+      $('cae-brute-btn').addEventListener('click', () => {
+        const w = $('cae-brute-wrap');
+        w.classList.toggle('hidden');
+        $('cae-chev').classList.toggle('rot', !w.classList.contains('hidden'));
+        runCaesar();
+      });
+
+      state.activeEnc = 'enigma';
+      function switchEncTab(k) {
+        state.activeEnc = k;
+        for (const key of ['enigma', 'caesar']) {
+          $('codec-view-' + key).classList.toggle('hidden', key !== k);
+          $('codec-tab-' + key).classList.toggle('on', key === k);
+        }
+        if (!$('group-enc').classList.contains('hidden')) setHeading(k);
+      }
+      function switchGroup(g) {
+        const obf = g === 'obf';
+        $('group-obf').classList.toggle('hidden', !obf);
+        $('group-enc').classList.toggle('hidden', obf);
+        $('group-tab-obf').classList.toggle('on', obf);
+        $('group-tab-enc').classList.toggle('on', !obf);
+        setHeading(obf ? state.activeCodec : state.activeEnc);
+      }
+      $('group-tab-obf').addEventListener('click', () => switchGroup('obf'));
+      $('group-tab-enc').addEventListener('click', () => switchGroup('enc'));
+      setHeading('hb13');
+
+      // ---------- Enigma I ----------
+      const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const ROTORS = {
+        I: ['EKMFLGDQVZNTOWYHXUSPAIBRCJ', 'Q'], II: ['AJDKSIRUXBLHWTMCQGZNPYFVOE', 'E'],
+        III: ['BDFHJLCPRTXVZNYEIWGAKMUSQO', 'V'], IV: ['ESOVPZJAYQUIRHXLNFTGKDCMWB', 'J'],
+        V: ['VZBRGITYUPSDNHLXAWMJQOFECK', 'Z']
+      };
+      const REFL = { B: 'YRUHQSLDPXNGOKMIEBFZCWVJAT', C: 'FVPJIAOYEDRZXWGCTKUQSBNMHL' };
+      const aIdx = (ch) => ch.charCodeAt(0) - 65;
+
+      function parsePlug(str) {
+        const map = Array.from({ length: 26 }, (_, i) => i);
+        const pairs = str.toUpperCase().split(/[\s,]+/).filter(Boolean);
+        if (pairs.length > 10) return { err: '플러그 연결은 최대 10쌍입니다.' };
+        const used = new Set();
+        for (const pr of pairs) {
+          if (!/^[A-Z]{2}$/.test(pr) || pr[0] === pr[1]) return { err: `잘못된 플러그 쌍: ${pr}` };
+          for (const ch of pr) { if (used.has(ch)) return { err: `중복된 문자: ${ch}` }; used.add(ch); }
+          map[aIdx(pr[0])] = aIdx(pr[1]); map[aIdx(pr[1])] = aIdx(pr[0]);
+        }
+        return { map };
+      }
+
+      // cfg: { rotors:[좌,중,우 이름], rings:[0-25]x3, pos:[0-25]x3, refl:'B'|'C', plug:[26] }
+      function enigma(text, cfg) {
+        const fw = cfg.rotors.map(n => Array.from(ROTORS[n][0], aIdx));
+        const bw = fw.map(w => { const inv = []; w.forEach((v, i) => { inv[v] = i; }); return inv; });
+        const notch = cfg.rotors.map(n => aIdx(ROTORS[n][1]));
+        const refl = Array.from(REFL[cfg.refl], aIdx);
+        const p = [...cfg.pos];
+        const pass = (t, c, i) => { const sh = p[i] - cfg.rings[i]; return mod(t[mod(c + sh, 26)] - sh, 26); };
+        let out = '';
+        for (const ch of text) {
+          if (!/^[A-Za-z]$/.test(ch)) { out += ch; continue; }
+          // 스텝: 가운데가 노치면 왼쪽·가운데 동시 이동(더블 스텝), 오른쪽이 노치면 가운데 이동
+          if (p[1] === notch[1]) { p[0] = mod(p[0] + 1, 26); p[1] = mod(p[1] + 1, 26); }
+          else if (p[2] === notch[2]) p[1] = mod(p[1] + 1, 26);
+          p[2] = mod(p[2] + 1, 26);
+          let c = cfg.plug[aIdx(ch.toUpperCase())];
+          for (let i = 2; i >= 0; i--) c = pass(fw[i], c, i);
+          c = refl[c];
+          for (let i = 0; i < 3; i++) c = pass(bw[i], c, i);
+          c = cfg.plug[c];
+          out += ch === ch.toLowerCase() ? ALPHA[c].toLowerCase() : ALPHA[c];
+        }
+        return { out, pos: p };
+      }
+
+      let enMode = 'enc';
+      (function buildEnigmaUI() {
+        const sel = (id, opts, val) => {
+          const e = document.createElement('select'); e.id = id; e.className = 'input';
+          opts.forEach(o => { const op = document.createElement('option'); op.value = op.textContent = o; e.appendChild(op); });
+          e.value = val; return e;
+        };
+        ['왼쪽', '가운데', '오른쪽'].forEach((name, i) => {
+          const col = document.createElement('div'); col.className = 'col'; col.style.gap = '6px';
+          const t = document.createElement('div'); t.className = 'sub'; t.textContent = `${name} 로터`;
+          col.appendChild(t);
+          [['로터', sel('en-rotor' + i, Object.keys(ROTORS), ['I', 'II', 'III'][i])],
+           ['링 설정', sel('en-ring' + i, ALPHA.split(''), 'A')],
+           ['시작 위치', sel('en-pos' + i, ALPHA.split(''), 'A')]].forEach(([label, el]) => {
+            const l = document.createElement('label'); l.className = 'muted'; l.textContent = label;
+            col.append(l, el);
+          });
+          $('en-rotors').appendChild(col);
+        });
+      })();
+
+      function runEnigma() {
+        const fail = (m) => { $('en-error').textContent = m; $('en-error').classList.remove('hidden'); $('en-output').value = ''; };
+        const pl = parsePlug($('en-plug').value);
+        if (pl.err) return fail(pl.err);
+        const rotors = [0, 1, 2].map(i => $('en-rotor' + i).value);
+        if (new Set(rotors).size < 3) return fail('로터는 서로 다른 3개를 골라야 합니다.');
+        $('en-error').classList.add('hidden');
+        const cfg = {
+          rotors, refl: $('en-refl').value, plug: pl.map,
+          rings: [0, 1, 2].map(i => aIdx($('en-ring' + i).value)),
+          pos: [0, 1, 2].map(i => aIdx($('en-pos' + i).value))
+        };
+        const inp = $('en-input').value;
+        const r = enigma(inp, cfg);
+        $('en-output').value = r.out;
+        $('en-input-stats').textContent = `${[...inp].length.toLocaleString()} 글자`;
+        $('en-output-stats').textContent = `출력: ${[...r.out].length.toLocaleString()} 글자 · 최종 위치 ${r.pos.map(v => ALPHA[v]).join('')}`;
+      }
+      function switchEnigmaMode(mode) {
+        enMode = mode;
+        const e = mode === 'enc';
+        $('en-tab-enc').classList.toggle('on', e);
+        $('en-tab-dec').classList.toggle('on', !e);
+        $('en-input-title').textContent = e ? '평문 입력' : '암호문 입력';
+        $('en-output-title').textContent = e ? '암호문' : '복호화 결과';
+      }
+      $('en-tab-enc').addEventListener('click', () => switchEnigmaMode('enc'));
+      $('en-tab-dec').addEventListener('click', () => switchEnigmaMode('dec'));
+      ['en-input', 'en-plug'].forEach(id => $(id).addEventListener('input', lazy(runEnigma)));
+      [0, 1, 2].forEach(i => ['en-rotor', 'en-ring', 'en-pos'].forEach(k => $(k + i).addEventListener('change', runEnigma)));
+      $('en-refl').addEventListener('change', runEnigma);
+      $('en-clear').addEventListener('click', () => { $('en-input').value = ''; runEnigma(); });
+      $('en-copy').addEventListener('click', () => copyToClipboard($('en-output').value, '변환 결과'));
+      $('en-swap').addEventListener('click', () => {
+        const out = $('en-output').value;
+        if (!out) return showToast('보낼 결과가 없습니다.', 'error');
+        $('en-input').value = out;
+        switchEnigmaMode(enMode === 'enc' ? 'dec' : 'enc');
+        runEnigma();
+      });
+      $('en-reset').addEventListener('click', () => {
+        [0, 1, 2].forEach(i => { $('en-rotor' + i).value = ['I', 'II', 'III'][i]; $('en-ring' + i).value = 'A'; $('en-pos' + i).value = 'A'; });
+        $('en-refl').value = 'B'; $('en-plug').value = '';
+        runEnigma();
+      });
+
+      // 상단 공통 예제 실행 버튼 (현재 활성화된 코덱/변환기 탭에 맞게 동작)
+      $('btn-sample').addEventListener('click', () => {
+        const sampleText = '안녕하세요! HB13 및 Base64 인코더 테스트입니다. 🚀\n13비트 한글 압축과 표준 Base64 결과를 비교해 보세요.';
+        if (!$('group-enc').classList.contains('hidden')) {
+          if (state.activeEnc === 'caesar') {
+            switchCaesarMode('enc');
+            $('cae-input').value = 'Hello, World! Привет, мир! 안녕하세요 2026';
+            runCaesar();
+            showToast('시저 암호 예제가 실행되었습니다.', 'success');
+          } else {
+            switchEnigmaMode('enc');
+            $('en-input').value = 'Hello, World! ATTACK AT DAWN';
+            runEnigma();
+            showToast('Enigma 예제가 실행되었습니다.', 'success');
+          }
+        } else if (state.activeCodec === 'hb13') {
+          switchMainTab('encode');
+          switchEncSource('text');
+          $('enc-input-text').value = sampleText;
+          runEncode();
+          showToast('HB13 예제 텍스트가 인코딩되었습니다.', 'success');
+        } else if (state.activeCodec === 'base64') {
+          switchBase64MainTab('encode');
+          switchBase64EncSource('text');
+          $('b64-enc-input-text').value = sampleText;
+          runBase64Encode();
+          showToast('Base64 예제 텍스트가 인코딩되었습니다.', 'success');
+        } else {
+          switchCyrillicMode('toKor');
+          $('cyr-input-text').value = 'выыгщплей! кляеочд ьлвщ плщв';
+          runCyrillicConvert();
+          showToast('키릴 → 한글 연음 예제가 실행되었습니다.', 'success');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
