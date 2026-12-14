@@ -34,7 +34,7 @@ const TOOLS = [
         desc: '난독화하고, 암호화하세요.',
         href: '/enigma',
         status: 'live',
-    }
+    },
     {
         path: '/???',
         title: '다음 도구',
