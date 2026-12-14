@@ -28,7 +28,7 @@ const TOOLS = [
         status: 'planned',
     },
     {
-        path: '/enigma'.
+        path: '/enigma',
         title: 'ENIGMA',
         version: 'v1.0',
         desc: '난독화하고, 암호화하세요.',
