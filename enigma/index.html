@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/assets/favicon.png" type="image/png">
   <title>HB13 - 한글 13비트 인코더 & 디코더</title>
   <script>document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"</script>
   <style>
@@ -162,10 +161,7 @@ select.input{width:100%}
         <span class="chip">6-bit</span>
         <span>Base64 인코딩 · 디코딩</span>
       </button>
-      <button id="codec-tab-cyrillic" type="button" class="codec-tab">
-        <span class="chip">RU↔KO</span>
-        <span>키릴 ↔ 한글 변환기</span>
-      </button>
+      <button id="codec-tab-layout" type="button" class="codec-tab"><span class="chip">KEYMAP</span><span>자판 변환기</span></button>
     </div>
 
     <!-- ================================================================ -->
@@ -682,187 +678,54 @@ if __name__ == "__main__":
     <!-- ================================================================ -->
     <!-- [C] 키릴 ↔ 한글 변환기 전체 컨테이너                             -->
     <!-- ================================================================ -->
-    <div id="codec-view-cyrillic" class="view hidden">
-
-      <!-- 변환 방향 전환 서브탭 및 프리셋 버튼 바 -->
+    <div id="codec-view-layout" class="view hidden">
       <div class="bar">
-        <div class="seg">
-          <button id="cyr-tab-to-kor" type="button" class="seg-btn on">
-            <span class="kbd">RU→KO</span>
-            <span>키릴 문자 → 한글 (연음 조합)</span>
-          </button>
-          <button id="cyr-tab-to-rus" type="button" class="seg-btn">
-            <span class="kbd">KO→RU</span>
-            <span>한글 → 키릴 문자 (자모 분해)</span>
-          </button>
+        <div class="optbar">
+          <span class="muted">입력 자판</span>
+          <select id="lay-src" class="input" style="width:210px"></select>
+          <button id="lay-swap" type="button" class="btn icon" title="입력/출력 자판 맞바꾸기">⇄</button>
+          <span class="muted">출력 자판</span>
+          <select id="lay-dst" class="input" style="width:210px"></select>
         </div>
-
-        <!-- 빠른 테스트 프리셋 버튼 그룹 -->
-        <div class="row wrap2">
-          <span class="muted">빠른 테스트:</span>
-          <button id="btn-cyr-preset-hello" type="button" class="btn">
-            안녕! 인사말
-          </button>
-          <button id="btn-cyr-preset-linking" type="button" class="btn">
-            겹받침 연음 (값어치·읽어)
-          </button>
-          <button id="btn-cyr-preset-roundtrip" type="button" class="btn">
-            쌍자음·이중모음·특수문자
-          </button>
-        </div>
+        <span class="muted">물리 키 위치를 기준으로 변환합니다. 같은 키를 눌렀을 때 나오는 글자로 바꿔 줍니다.</span>
       </div>
-
-      <!-- 입출력 2열 카드 그리드 -->
       <section class="panels">
-        <!-- 입력 카드 -->
         <div class="card">
           <div class="card-head">
-            <div class="row">
-              <span class="dot"></span>
-              <h2 id="cyr-input-title" class="card-title">키릴 문자 입력 (러시아어 자판)</h2>
-            </div>
-
-            <button id="btn-cyr-swap-mode" type="button" class="btn">
-              <span>방향 전환</span>
-            </button>
+            <h2 id="lay-input-title" class="card-title">입력</h2>
           </div>
-
           <div class="card-body">
-            <textarea
-              id="cyr-input-text"
-              rows="9"
-              placeholder="키릴 문자를 입력하세요... (예: дкssud → 안녕 / rkqt → 값)"
-              class="field big"
-           ></textarea>
-
+            <textarea id="lay-input" rows="9" dir="auto" class="field big" placeholder="변환할 텍스트를 입력하세요... (예: dkssudgktpdy → 안녕하세요)"></textarea>
             <div class="meta">
-              <span id="cyr-input-stats">0 글자</span>
-              <button id="btn-cyr-clear" type="button" class="link-btn danger">
-                내용 지우기
-              </button>
+              <span id="lay-input-stats">0 글자</span>
+              <button id="lay-clear" type="button" class="link-btn danger">내용 지우기</button>
             </div>
           </div>
         </div>
-
-        <!-- 출력 카드 -->
         <div class="card">
           <div class="card-head">
-            <div class="row">
-              <span class="dot"></span>
-              <h2 id="cyr-output-title" class="card-title">변환된 한글 (연음 규칙 적용)</h2>
-            </div>
-
-            <div class="row">
-              <button id="btn-cyr-copy" type="button" class="btn primary">
-                <span>복사</span>
-              </button>
-            </div>
+            <h2 id="lay-output-title" class="card-title">출력</h2>
+            <button id="lay-copy" type="button" class="btn primary">복사</button>
           </div>
-
           <div class="card-body">
-            <textarea
-              id="cyr-output-text"
-              rows="9"
-              readonly
-              placeholder="변환된 결과가 여기에 실시간으로 표시됩니다..."
-              class="field big"
-           ></textarea>
-
+            <textarea id="lay-output" rows="9" dir="auto" readonly class="field big" placeholder="변환 결과가 실시간으로 표시됩니다..."></textarea>
             <div class="meta">
-              <span id="cyr-output-stats">출력: 0 글자</span>
-              <button id="btn-cyr-roundtrip" type="button" class="link-btn">
-                <span>결과를 입력으로 보내기 (왕복 테스트)</span>
-                <span>⇄</span>
-              </button>
+              <span id="lay-output-stats">출력: 0 글자</span>
+              <button id="lay-roundtrip" type="button" class="link-btn">결과를 입력으로 보내 되돌리기 ⇄</button>
             </div>
           </div>
         </div>
       </section>
-
-      <!-- 러시아어-두벌식 자판 매핑 치트시트 및 개선 내역 (접이식) -->
       <section class="card">
-        <button id="btn-toggle-cyr-cheatsheet" type="button" class="acc-head">
-          <div class="row">
-            <div class="badge-sq">
-              ⌨
-            </div>
-            <div>
-              <h3 class="acc-title">키릴 문자 ↔ 한글 자모 매핑표 & 연음 오토마타 개선 사항</h3>
-              <p class="muted">소문자·대문자(쌍자음/이중모음)·특수문자 1:1 왕복 매핑 치트시트</p>
-            </div>
+        <button id="lay-keymap-toggle" type="button" class="acc-head">
+          <div>
+            <h3 class="acc-title">자판 대응표</h3>
+            <p class="muted">물리 키 위치별 (기본 / Shift) 문자 · US QWERTY 기준</p>
           </div>
-          <svg id="icon-cyr-chevron" class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
+          <svg id="lay-chev" class="chev" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
         </button>
-
-        <div id="cyr-cheatsheet-content" class="acc-body hidden">
-          <!-- 매핑 그리드 -->
-          <div class="cols3">
-            <div class="note">
-              <div class="sub">자음 매핑 (소문자 / 대문자)</div>
-              <div class="keymap k3">
-                <span>к:ㄱ / К:ㄲ</span>
-                <span>ы:ㄴ / Ы:ㄴ</span>
-                <span>у:ㄷ / У:ㄸ</span>
-                <span>а:ㄹ / А:ㄹ</span>
-                <span>ф:ㅁ / Ф:ㅁ</span>
-                <span>й:ㅂ / Й:ㅃ</span>
-                <span>е:ㅅ / Е:ㅆ</span>
-                <span>в:ㅇ / В:ㅇ</span>
-                <span>ц:ㅈ / Ц:ㅉ</span>
-                <span>с:ㅊ / С:ㅊ</span>
-                <span>я:ㅋ / Я:ㅋ</span>
-                <span>ч:ㅌ / Ч:ㅉ</span>
-                <span>м:ㅍ / М:ㅍ</span>
-                <span>п:ㅎ / П:ㅃ</span>
-              </div>
-            </div>
-
-            <div class="note">
-              <div class="sub">모음 & 이중모음 매핑</div>
-              <div class="keymap">
-                <span>л:ㅏ</span>
-                <span>щ:ㅐ / Щ:ㅙ</span>
-                <span>ш:ㅑ / Ш:ㅒ</span>
-                <span>о:ㅓ</span>
-                <span>з:ㅔ / З:ㅞ</span>
-                <span>г:ㅕ / Г:ㅖ</span>
-                <span>р:ㅗ</span>
-                <span>н:ㅛ</span>
-                <span>т:ㅜ</span>
-                <span>и:ㅠ</span>
-                <span>ь:ㅡ</span>
-                <span>д:ㅣ</span>
-              </div>
-            </div>
-
-            <div class="note">
-              <div class="sub">특수문자 왕복 매핑</div>
-              <div class="keymap">
-                <span>б: , / ,: ?</span>
-                <span>ю: . / .: /</span>
-                <span>ж: ; / Ж: :</span>
-                <span>э: ' / Э: "</span>
-                <span>х: [ / Х: {</span>
-                <span>ъ: ] / Ъ: }</span>
-                <span>ё: ` / Ё: ~</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 개선된 알고리즘 요약 -->
-          <div class="note">
-            <div class="sub">주요 버그 수정 및 개선 내역</div>
-            <ul class="list">
-              <li><strong>겹받침 직후 모음 연음 수정:</strong> <code>ㄱ+ㅏ+ㅂ+ㅅ+ㅣ</code> 입력 시 <code>값이</code>가 아닌 <code>갑시</code>로 정확히 연음 분리되도록 개선했습니다.</li>
-              <li><strong>대문자·특수문자 왕복 일관성:</strong> <code>Г↔ㅖ</code>, <code>Ш↔ㅒ</code>, <code>Щ↔ㅙ</code>, <code>З↔ㅞ</code> 및 <code>ж/э/х/ъ/ё</code> 대소문자 매핑을 통일해 양방향 왕복 변환 시 원문이 손실되지 않습니다.</li>
-              <li><strong>단독 모음 및 호환 자모 안전 처리:</strong> 초성 없이 모음만 연속 입력되거나 <code>ㅘ/ㅚ/ㅝ/ㅟ/ㅢ</code>가 포함된 완성형·자모 텍스트도 안전하게 변환됩니다.</li>
-            </ul>
-          </div>
-        </div>
+        <div id="lay-keymap-wrap" class="acc-body hidden"><div id="lay-keymap" class="keymap k3"></div></div>
       </section>
-
     </div>
 
   
@@ -1146,36 +1009,8 @@ if __name__ == "__main__":
       }
 
       // ==========================================
-      // 1-C. 키릴 문자 ↔ 한글 변환기 (버그 수정 및 양방향 통일)
+      // 1-C. 한글 조합/분해 + 자판 변환 엔진 (물리 키 기준)
       // ==========================================
-      const CYR_TO_JAMO = {
-        'й': 'ㅂ', 'ц': 'ㅈ', 'у': 'ㄷ', 'к': 'ㄱ', 'е': 'ㅅ', 'н': 'ㅛ', 'г': 'ㅕ', 'ш': 'ㅑ', 'щ': 'ㅐ', 'з': 'ㅔ',
-        'ф': 'ㅁ', 'ы': 'ㄴ', 'в': 'ㅇ', 'а': 'ㄹ', 'п': 'ㅎ', 'р': 'ㅗ', 'о': 'ㅓ', 'л': 'ㅏ', 'д': 'ㅣ', 'я': 'ㅋ',
-        'ч': 'ㅌ', 'с': 'ㅊ', 'м': 'ㅍ', 'и': 'ㅠ', 'т': 'ㅜ', 'ь': 'ㅡ', 'б': ',', 'ю': '.',
-        '.': '/', ',': '?', 'ж': ';', 'э': "'", 'х': '[', 'ъ': ']', 'ё': '`',
-
-        // 대문자: 쌍자음 및 이중모음 왕복 통일 (Г:ㅖ, Ш:ㅒ, Щ:ㅙ, З:ㅞ)
-        'Й': 'ㅃ', 'Ц': 'ㅉ', 'У': 'ㄸ', 'К': 'ㄲ', 'Е': 'ㅆ', 'Н': 'ㅛ', 'Г': 'ㅖ', 'Ш': 'ㅒ', 'Щ': 'ㅙ', 'З': 'ㅞ',
-        'Ф': 'ㅁ', 'Ы': 'ㄴ', 'В': 'ㅇ', 'А': 'ㄹ', 'П': 'ㅃ', 'Р': 'ㅗ', 'О': 'ㅓ', 'Л': 'ㅏ', 'Д': 'ㅣ', 'Я': 'ㅋ',
-        'Ч': 'ㅉ', 'С': 'ㅊ', 'М': 'ㅍ', 'И': 'ㅠ', 'Т': 'ㅜ', 'Ь': 'ㅡ', 'Б': ',', 'Ю': '.',
-        'Ж': ':', 'Э': '"', 'Х': '{', 'Ъ': '}', 'Ё': '~',
-        ' ': ' '
-      };
-
-      // 한글 자모/특수문자 -> 키릴 역매핑 (1:1 왕복 보장)
-      const JAMO_TO_CYR = {};
-      for (const [cyr, jamo] of Object.entries(CYR_TO_JAMO)) {
-        if (cyr === ' ' || cyr === cyr.toLowerCase()) {
-          JAMO_TO_CYR[jamo] = cyr;
-        }
-      }
-      Object.assign(JAMO_TO_CYR, {
-        'ㅃ': 'Й', 'ㅉ': 'Ц', 'ㄸ': 'У', 'ㄲ': 'К', 'ㅆ': 'Е',
-        'ㅖ': 'Г', 'ㅒ': 'Ш', 'ㅙ': 'Щ', 'ㅞ': 'З',
-        '/': '.', '?': ',', ';': 'ж', "'": 'э', '[': 'х', ']': 'ъ', '`': 'ё',
-        ':': 'Ж', '"': 'Э', '{': 'Х', '}': 'Ъ', '~': 'Ё', ' ': ' '
-      });
-
       const CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
       const JUNGSUNG_LIST = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
       const JONGSUNG_LIST = ['', 'ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -1194,6 +1029,8 @@ if __name__ == "__main__":
       };
 
       const COMPLEX_JUNG_DECOMP = {
+        'ㅙ': ['ㅗ', 'ㅐ'],
+        'ㅞ': ['ㅜ', 'ㅔ'],
         'ㅘ': ['ㅗ', 'ㅏ'],
         'ㅚ': ['ㅗ', 'ㅣ'],
         'ㅝ': ['ㅜ', 'ㅓ'],
@@ -1222,8 +1059,7 @@ if __name__ == "__main__":
       for (const [k, [a, b]] of Object.entries(JONGSUNG_SPLIT_MAP)) JONG_COMBINE[a + b] = k;
       const JONG_OK = new Set(JONGSUNG_LIST.filter(Boolean));
 
-      function convertCyrillicToKorean(rawText) {
-        const seq = Array.from(rawText, ch => (ch in CYR_TO_JAMO ? CYR_TO_JAMO[ch] : ch));
+      function composeJamoSeq(seq) {
         let out = '', cho = '', jung = '', jong = '';
         const flush = () => {
           out += (cho && jung) ? composeHangul(cho, jung, jong) : cho + jung;
@@ -1289,16 +1125,127 @@ if __name__ == "__main__":
         return [ch];
       }
 
-      function convertKoreanToCyrillic(koreanText) {
-        let out = '';
-        for (const ch of koreanText) {
-          const jamos = decomposeKoreanChar(ch);
-          for (const jamo of jamos) {
-            out += (jamo in JAMO_TO_CYR) ? JAMO_TO_CYR[jamo] : jamo;
+      // ==========================================
+      // 자판 레지스트리 & 변환 엔진
+      // - 물리 키 47개를 US QWERTY 순서로 정의: 숫자열 13 + 윗줄 13 + 가운뎃줄 11 + 아랫줄 10
+      //     ` 1 2 3 4 5 6 7 8 9 0 - =  /  q w e r t y u i o p [ ] \  /  a s d f g h j k l ; '  /  z x c v b n m , . /
+      // - 새 자판은 아래 LAYOUTS에 항목만 추가하면 됩니다. base/shift 는 47칸, 문자열(1글자=1칸) 또는 배열(여러 글자 칸 허용).
+      //     { id, short, name, base, shift [, hangul: true] }   ※ hangul: 한글 자모 조합/분해가 필요한 자판
+      // - 미지원(추후): AltGr/데드키 층, ISO 추가 키(102번째), 조합형 입력기
+      // ==========================================
+      const LAYOUTS = [
+        { id: 'en', short: 'EN', name: '영어 QWERTY (US)',
+          base: "`1234567890-=" + "qwertyuiop[]\\" + "asdfghjkl;'" + "zxcvbnm,./",
+          shift: "~!@#$%^&*()_+" + "QWERTYUIOP{}|" + 'ASDFGHJKL:"' + "ZXCVBNM<>?" },
+        { id: 'dvorak', short: 'DV', name: '영어 Dvorak',
+          base: "`1234567890[]" + "',.pyfgcrl/=\\" + "aoeuidhtns-" + ";qjkxbmwvz",
+          shift: "~!@#$%^&*(){}" + '"<>PYFGCRL?+|' + "AOEUIDHTNS_" + ":QJKXBMWVZ" },
+        { id: 'colemak', short: 'CM', name: '영어 Colemak',
+          base: "`1234567890-=" + "qwfpgjluy;[]\\" + "arstdhneio'" + "zxcvbkm,./",
+          shift: "~!@#$%^&*()_+" + "QWFPGJLUY:{}|" + 'ARSTDHNEIO"' + "ZXCVBKM<>?" },
+        { id: 'de', short: 'DE', name: '독일어 QWERTZ',
+          base: "^1234567890ß´" + "qwertzuiopü+#" + "asdfghjklöä" + "yxcvbnm,.-",
+          shift: '°!"§$%&/()=?`' + "QWERTZUIOPÜ*'" + "ASDFGHJKLÖÄ" + "YXCVBNM;:_" },
+        { id: 'ru', short: 'RU', name: '러시아어 ЙЦУКЕН',
+          base: "ё1234567890-=" + "йцукенгшщзхъ\\" + "фывапролджэ" + "ячсмитьбю.",
+          shift: 'Ё!"№;%:?*()_+' + "ЙЦУКЕНГШЩЗХЪ/" + "ФЫВАПРОЛДЖЭ" + "ЯЧСМИТЬБЮ," },
+        { id: 'uk', short: 'UA', name: '우크라이나어',
+          base: "'1234567890-=" + "йцукенгшщзхїґ" + "фівапролджє" + "ячсмитьбю.",
+          shift: '₴!"№;%:?*()_+' + "ЙЦУКЕНГШЩЗХЇҐ" + "ФІВАПРОЛДЖЄ" + "ЯЧСМИТЬБЮ," },
+        { id: 'el', short: 'GR', name: '그리스어',
+          base: "`1234567890-=" + ";ςερτυθιοπ[]\\" + "ασδφγηξκλ\u0384'" + "ζχψωβνμ,./",
+          shift: "~!@#$%^&*()_+" + ":\u0385ΕΡΤΥΘΙΟΠ{}|" + 'ΑΣΔΦΓΗΞΚΛ\u00A8"' + "ΖΧΨΩΒΝΜ<>?" },
+        { id: 'he', short: 'HE', name: '히브리어',
+          base: ";1234567890-=" + "/'קראטוןםפ][\\" + "שדגכעיחלךף," + "זסבהנמצתץ.",
+          shift: "~!@#$%^&*()_+" + "QWERTYUIOP}{|" + 'ASDFGHJKL:"' + "ZXCVBNM><?" },
+        { id: 'ar', short: 'AR', name: '아랍어 (101)',
+          base: 'ذ 1 2 3 4 5 6 7 8 9 0 - = ض ص ث ق ف غ ع ه خ ح ج د \\ ش س ي ب ل ا ت ن م ك ط ئ ء ؤ ر لا ى ة و ز ظ'.split(' '),
+          shift: '\u0651 ! @ # $ % ^ & * ( ) _ + \u064E \u064B \u064F \u064C لإ إ ‘ ÷ × ؛ < > | \u0650 \u064D ] [ لأ أ ـ ، / : " ~ \u0652 } { لآ آ ’ , . ؟'.split(' ') },
+        { id: 'gb', short: 'GB', name: '영국 영어 (UK)',
+          base: "`1234567890-=" + "qwertyuiop[]#" + "asdfghjkl;'" + "zxcvbnm,./",
+          shift: '¬!"£$%^&*()_+' + "QWERTYUIOP{}~" + "ASDFGHJKL:@" + "ZXCVBNM<>?" },
+        { id: 'fr', short: 'FR', name: '프랑스어 AZERTY',
+          base: "²&é\"'(-è_çà)=" + "azertyuiop^$*" + "qsdfghjklmù" + "wxcvbn,;:!",
+          shift: "²1234567890°+" + "AZERTYUIOP¨£µ" + "QSDFGHJKLM%" + "WXCVBN?./§" },
+        { id: 'es', short: 'ES', name: '스페인어 (ES)',
+          base: "º1234567890'¡" + "qwertyuiop`+ç" + "asdfghjklñ´" + "zxcvbnm,.-",
+          shift: 'ª!"·$%&/()=?¿' + "QWERTYUIOP^*Ç" + "ASDFGHJKLÑ¨" + "ZXCVBNM;:_" },
+        { id: 'it', short: 'IT', name: '이탈리아어',
+          base: "\\1234567890'ì" + "qwertyuiopè+ù" + "asdfghjklòà" + "zxcvbnm,.-",
+          shift: '|!"£$%&/()=?^' + "QWERTYUIOPé*§" + "ASDFGHJKLç°" + "ZXCVBNM;:_" },
+        { id: 'pt', short: 'BR', name: '포르투갈어 (브라질 ABNT2)',
+          base: "'1234567890-=" + "qwertyuiop´[]" + "asdfghjklç~" + "zxcvbnm,.;",
+          shift: '"!@#$%¨&*()_+' + "QWERTYUIOP`{}" + "ASDFGHJKLÇ^" + "ZXCVBNM<>:" },
+        { id: 'tr', short: 'TR', name: '터키어 Q',
+          base: '"1234567890*-' + "qwertyuıopğü," + "asdfghjklşi" + "zxcvbnmöç.",
+          shift: "é!'^+%&/()=?_" + "QWERTYUIOPĞÜ;" + "ASDFGHJKLŞİ" + "ZXCVBNMÖÇ:" },
+        { id: 'sv', short: 'SE', name: '스웨덴어',
+          base: "§1234567890+´" + "qwertyuiopå¨'" + "asdfghjklöä" + "zxcvbnm,.-",
+          shift: "½!\"#¤%&/()=?`" + "QWERTYUIOPÅ^*" + "ASDFGHJKLÖÄ" + "ZXCVBNM;:_" },
+        { id: 'no', short: 'NO', name: '노르웨이어',
+          base: "|1234567890+\\" + "qwertyuiopå¨'" + "asdfghjkløæ" + "zxcvbnm,.-",
+          shift: '§!"#¤%&/()=?`' + "QWERTYUIOPÅ^*" + "ASDFGHJKLØÆ" + "ZXCVBNM;:_" },
+        { id: 'da', short: 'DK', name: '덴마크어',
+          base: "½1234567890+´" + "qwertyuiopå¨'" + "asdfghjklæø" + "zxcvbnm,.-",
+          shift: '§!"#¤%&/()=?`' + "QWERTYUIOPÅ^*" + "ASDFGHJKLÆØ" + "ZXCVBNM;:_" },
+        { id: 'be', short: 'BY', name: '벨라루스어',
+          base: "ё1234567890-=" + "йцукенгшўзх'" + "\\" + "фывапролджэ" + "ячсмітьбю.",
+          shift: 'Ё!"№;%:?*()_+' + "ЙЦУКЕНГШЎЗХ'" + "/" + "ФЫВАПРОЛДЖЭ" + "ЯЧСМІТЬБЮ," },
+        { id: 'th', short: 'TH', name: '태국어 Kedmanee',
+          base: '_ ๅ / - ภ ถ \u0E38 \u0E36 ค ต จ ข ช ๆ ไ ำ พ ะ \u0E31 \u0E35 ร น ย บ ล ฃ ฟ ห ก ด เ \u0E49 \u0E48 า ส ว ง ผ ป แ อ \u0E34 \u0E37 ท ม ใ ฝ'.split(' '),
+          shift: '% + ๑ ๒ ๓ ๔ \u0E39 ฿ ๕ ๖ ๗ ๘ ๙ ๐ " ฎ ฑ ธ \u0E4D \u0E4A ณ ฯ ญ ฐ , ฅ ฤ ฆ ฏ โ ฌ \u0E47 \u0E4B ษ ศ ซ . ( ) ฉ ฮ \u0E3A \u0E4C ? ฒ ฬ ฦ'.split(' ') },
+        { id: 'ka', short: 'GE', name: '조지아어',
+          base: "`1234567890-=" + "ქწერტყუიოპ[]\\" + "ასდფგჰჯკლ;'" + "ზხცვბნმ,./",
+          shift: "~!@#$%^&*()_+" + "QჭEღთYUIOP{}|" + 'AშDFGHჟKL:"' + "ძXჩVBNM<>?" },
+        { id: 'ko', short: 'KO', name: '한국어 두벌식', hangul: true,
+          base: "`1234567890-=" + "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ[]\\" + "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ;'" + "ㅋㅌㅊㅍㅠㅜㅡ,./",
+          shift: "~!@#$%^&*()_+" + "ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ{}|" + 'ㅁㄴㅇㄹㅎㅗㅓㅏㅣ:"' + "ㅋㅌㅊㅍㅠㅜㅡ<>?" },
+      ];
+      const layoutById = {};
+      LAYOUTS.forEach(l => {
+        l.base = Array.isArray(l.base) ? l.base : Array.from(l.base);
+        l.shift = Array.isArray(l.shift) ? l.shift : Array.from(l.shift);
+        if (l.base.length !== 47 || l.shift.length !== 47) console.warn(`[자판] ${l.id}: 47칸이 아닙니다 (${l.base.length}/${l.shift.length})`);
+        l.lookup = new Map();
+        l.maxLen = 1;
+        // 기본층 우선, 같은 글자가 중복되면 먼저 나온 키가 우선
+        [l.base, l.shift].forEach((row, layer) => row.forEach((c, i) => {
+          if (!l.lookup.has(c)) l.lookup.set(c, [i, layer]);
+          l.maxLen = Math.max(l.maxLen, Array.from(c).length);
+        }));
+        layoutById[l.id] = l;
+      });
+
+      // 선택 목록 그룹 (여기 없는 자판은 '기타'로 자동 표시)
+      const LAYOUT_GROUPS = [
+        ['라틴 문자', ['en', 'gb', 'dvorak', 'colemak', 'de', 'fr', 'es', 'it', 'pt', 'tr', 'sv', 'no', 'da']],
+        ['키릴 문자', ['ru', 'uk', 'be']],
+        ['그 외 문자', ['el', 'he', 'ar', 'th', 'ka', 'ko']]
+      ];
+
+      // 입력 글자열 → 물리 키 토큰 ([키번호, 층] 또는 변환 불가 문자 그대로). 여러 글자 칸(예: 아랍어 لا)은 최장 일치.
+      function textToKeys(layout, chars) {
+        const out = [];
+        for (let i = 0; i < chars.length;) {
+          let hit = null, len = 1;
+          for (let n = Math.min(layout.maxLen, chars.length - i); n >= 1; n--) {
+            const v = layout.lookup.get(n === 1 ? chars[i] : chars.slice(i, i + n).join(''));
+            if (v) { hit = v; len = n; break; }
           }
+          out.push(hit || chars[i]);
+          i += len;
         }
         return out;
       }
+
+      function convertLayout(text, srcId, dstId) {
+        const src = layoutById[srcId], dst = layoutById[dstId];
+        if (!src || !dst || src === dst) return text;
+        const chars = src.hangul ? Array.from(text).flatMap(decomposeKoreanChar) : Array.from(text);
+        const outChars = textToKeys(src, chars).map(t => (typeof t === 'string' ? t : (t[1] ? dst.shift : dst.base)[t[0]]));
+        return dst.hangul ? composeJamoSeq(outChars) : outChars.join('');
+      }
+      // ENGINE END
 
       // ==========================================
       // 2. 상태 관리 및 DOM 헬퍼
@@ -1307,7 +1254,7 @@ if __name__ == "__main__":
       const HEAD = {
         hb13:     ['가',  'HB13 · 한글 13비트 인코딩', '13-bit 한글(Base-8192) 인코더/디코더 · hb13.py 호환'],
         base64:   ['64',  'Base64', '표준 / URL-Safe Base64 인코딩 · 디코딩'],
-        cyrillic: ['Я한', '키릴 ↔ 한글', '러시아어 자판 대응 양방향 변환 (연음 규칙 적용)'],
+        layout:   ['KB',  '자판 변환기', '물리 키 위치 기준 자판 간 변환 · 영어 / 러시아어 / 우크라이나어 / 그리스어 / 히브리어 / 아랍어 / 한국어 외'],
         caesar:   ['+n',  '시저 암호', '라틴 · 키릴 · 숫자 · 한글 시프트, 시저+ (누적 이동)'],
         enigma:   ['E1',  'Enigma I', '독일 육군·공군 3로터 에니그마 · 리플렉터 B/C · 플러그보드 · 더블 스텝']
       };
@@ -1338,9 +1285,7 @@ if __name__ == "__main__":
         b64DecView: 'utf8',
         b64DecBytes: new Uint8Array(0),
         b64Variant: 'std',   // 'std' | 'urlsafe'
-        b64NoPad: false,
-
-        cyrMode: 'toKor'     // 'toKor' | 'toRus'
+        b64NoPad: false
       };
 
       function showToast(message, type = 'info') {
@@ -1546,11 +1491,11 @@ if __name__ == "__main__":
       }
 
       // ==========================================
-      // 5. 최상위 코덱 탭 전환 (HB13 <-> Base64 <-> Cyrillic)
+      // 5. 최상위 코덱 탭 전환 (HB13 <-> Base64 <-> 자판 변환기)
       // ==========================================
       function switchCodecTab(codec) {
         state.activeCodec = codec;
-        const map = { hb13: '가', base64: '64', cyrillic: 'Я한' };
+        const map = { hb13: '가', base64: '64', layout: 'KB' };
         for (const [k, badge] of Object.entries(map)) {
           $('codec-view-' + k).classList.toggle('hidden', k !== codec);
           $('codec-tab-' + k).classList.toggle('on', k === codec);
@@ -1628,35 +1573,50 @@ if __name__ == "__main__":
         renderBase64DecodedOutput();
       }
 
-      // 키릴 ↔ 한글 변환 모드 및 실행
-      function switchCyrillicMode(mode) {
-        state.cyrMode = mode;
-        const isToKor = mode === 'toKor';
+      function fillLayoutSelects() {
+        const placed = new Set();
+        const groups = LAYOUT_GROUPS.map(([label, ids]) => {
+          const ls = ids.map(i => layoutById[i]).filter(Boolean);
+          ls.forEach(l => placed.add(l.id));
+          return [label, ls];
+        });
+        const rest = LAYOUTS.filter(l => !placed.has(l.id));
+        if (rest.length) groups.push(['기타', rest]);
+        for (const id of ['lay-src', 'lay-dst']) {
+          groups.forEach(([label, ls]) => {
+            const og = document.createElement('optgroup'); og.label = label;
+            ls.forEach(l => {
+              const o = document.createElement('option');
+              o.value = l.id; o.textContent = l.name; og.appendChild(o);
+            });
+            $(id).appendChild(og);
+          });
+        }
+        $('lay-src').value = 'ru'; $('lay-dst').value = 'ko';
+      }
+      fillLayoutSelects();
 
-        $('cyr-tab-to-kor').classList.toggle('on', isToKor);
-        $('cyr-tab-to-rus').classList.toggle('on', !isToKor);
-
-        $('cyr-input-title').textContent = isToKor
-          ? '키릴 문자 입력 (러시아어 자판)'
-          : '한글 입력 (완성형 · 자모 · 특수문자)';
-        $('cyr-output-title').textContent = isToKor
-          ? '변환된 한글 (연음 규칙 적용)'
-          : '변환된 키릴 문자 (자판 대응)';
-        $('cyr-input-text').placeholder = isToKor
-          ? '키릴 문자를 입력하세요... (예: выыгщплей! → 안녕하세요!)'
-          : '한글을 입력하세요... (예: 안녕하세요! → выыгщплей!)';
-
-        runCyrillicConvert();
+      function renderKeyTable() {
+        const box = $('lay-keymap'); box.textContent = '';
+        const en = layoutById.en, src = layoutById[$('lay-src').value], dst = layoutById[$('lay-dst').value];
+        const add = (t, bold) => {
+          const e = document.createElement('span'); e.textContent = t; e.dir = 'auto';
+          if (bold) e.style.fontWeight = '700'; box.appendChild(e);
+        };
+        [en, src, dst].forEach(l => add(l.short, true));
+        for (let i = 0; i < 47; i++) [en, src, dst].forEach(l => add(`${l.base[i]} / ${l.shift[i]}`));
       }
 
-      function runCyrillicConvert() {
-        const input = $('cyr-input-text').value;
-        $('cyr-input-stats').textContent = `${input.length.toLocaleString()} 글자`;
-        const converted = state.cyrMode === 'toKor'
-          ? convertCyrillicToKorean(input)
-          : convertKoreanToCyrillic(input);
-        $('cyr-output-text').value = converted;
-        $('cyr-output-stats').textContent = `출력: ${converted.length.toLocaleString()} 글자`;
+      function runLayoutConvert() {
+        const srcId = $('lay-src').value, dstId = $('lay-dst').value;
+        const input = $('lay-input').value;
+        const converted = convertLayout(input, srcId, dstId);
+        $('lay-output').value = converted;
+        $('lay-input-title').textContent = `${layoutById[srcId].name} 입력`;
+        $('lay-output-title').textContent = `${layoutById[dstId].name} (변환 결과)`;
+        $('lay-input-stats').textContent = `${[...input].length.toLocaleString()} 글자`;
+        $('lay-output-stats').textContent = `출력: ${[...converted].length.toLocaleString()} 글자`;
+        if (!$('lay-keymap-wrap').classList.contains('hidden')) renderKeyTable();
       }
 
       // 파일 업로드 유틸리티
@@ -1697,7 +1657,7 @@ if __name__ == "__main__":
       // 최상위 코덱 탭
       $('codec-tab-hb13').addEventListener('click', () => switchCodecTab('hb13'));
       $('codec-tab-base64').addEventListener('click', () => switchCodecTab('base64'));
-      $('codec-tab-cyrillic').addEventListener('click', () => switchCodecTab('cyrillic'));
+      $('codec-tab-layout').addEventListener('click', () => switchCodecTab('layout'));
 
       // 테마 전환
       $('btn-theme').addEventListener('click', () => {
@@ -1848,59 +1808,35 @@ if __name__ == "__main__":
       });
 
       // 키릴 ↔ 한글 변환기 이벤트
-      $('cyr-tab-to-kor').addEventListener('click', () => switchCyrillicMode('toKor'));
-      $('cyr-tab-to-rus').addEventListener('click', () => switchCyrillicMode('toRus'));
-      $('btn-cyr-swap-mode').addEventListener('click', () => {
-        switchCyrillicMode(state.cyrMode === 'toKor' ? 'toRus' : 'toKor');
-      });
-      $('cyr-input-text').addEventListener('input', lazy(runCyrillicConvert));
-      $('btn-cyr-clear').addEventListener('click', () => {
-        $('cyr-input-text').value = '';
-        runCyrillicConvert();
-      });
-      $('btn-cyr-copy').addEventListener('click', () => copyToClipboard($('cyr-output-text').value, '변환 결과'));
-      $('btn-cyr-roundtrip').addEventListener('click', () => {
-        const out = $('cyr-output-text').value;
-        if (!out) return showToast('왕복 테스트할 출력 내용이 없습니다.', 'error');
-        const nextMode = state.cyrMode === 'toKor' ? 'toRus' : 'toKor';
-        switchCyrillicMode(nextMode);
-        $('cyr-input-text').value = out;
-        runCyrillicConvert();
-        showToast('결과를 입력창으로 전달해 역변환했습니다.', 'success');
-      });
 
       // 프리셋 버튼 핸들러
-      $('btn-cyr-preset-hello').addEventListener('click', () => {
-        switchCyrillicMode('toKor');
-        $('cyr-input-text').value = 'выыгщплей! ьлвщ плщв';
-        runCyrillicConvert();
-      });
 
-      $('btn-cyr-preset-linking').addEventListener('click', () => {
-        switchCyrillicMode('toKor');
-        $('cyr-input-text').value = 'кляеочд влагао (값어치·읽어 연음 테스트)';
-        runCyrillicConvert();
-      });
 
-      $('btn-cyr-preset-roundtrip').addEventListener('click', () => {
-        switchCyrillicMode('toRus');
-        $('cyr-input-text').value = '쌍자음(ㅃㅉㄸㄲㅆ) · 이중모음(예ㅒㅙㅞ와외워위ㅢ) · 특수문자(/ ? ; \' [ ] : " { } ` ~)';
-        runCyrillicConvert();
-      });
 
-      $('btn-toggle-cyr-cheatsheet').addEventListener('click', () => {
-        const content = $('cyr-cheatsheet-content');
-        const chevron = $('icon-cyr-chevron');
-        const isHidden = content.classList.contains('hidden');
-        if (isHidden) {
-          content.classList.remove('hidden');
-          chevron.classList.add('rot');
-        } else {
-          content.classList.add('hidden');
-          chevron.classList.remove('rot');
-        }
-      });
 
+
+      // ---------- 자판 변환기 이벤트 ----------
+      $('lay-src').addEventListener('change', runLayoutConvert);
+      $('lay-dst').addEventListener('change', runLayoutConvert);
+      $('lay-input').addEventListener('input', lazy(runLayoutConvert));
+      $('lay-swap').addEventListener('click', () => {
+        const a = $('lay-src').value; $('lay-src').value = $('lay-dst').value; $('lay-dst').value = a;
+        runLayoutConvert();
+      });
+      $('lay-clear').addEventListener('click', () => { $('lay-input').value = ''; runLayoutConvert(); });
+      $('lay-copy').addEventListener('click', () => copyToClipboard($('lay-output').value, '변환 결과'));
+      $('lay-roundtrip').addEventListener('click', () => {
+        const out = $('lay-output').value;
+        const a = $('lay-src').value; $('lay-src').value = $('lay-dst').value; $('lay-dst').value = a;
+        $('lay-input').value = out;
+        runLayoutConvert();
+      });
+      $('lay-keymap-toggle').addEventListener('click', () => {
+        const w = $('lay-keymap-wrap');
+        w.classList.toggle('hidden');
+        $('lay-chev').classList.toggle('rot', !w.classList.contains('hidden'));
+        if (!w.classList.contains('hidden')) renderKeyTable();
+      });
 
       // ---------- 시저 암호 ----------
       const RU_L = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', RU_U = RU_L.toUpperCase();
@@ -2138,10 +2074,10 @@ if __name__ == "__main__":
           runBase64Encode();
           showToast('Base64 예제 텍스트가 인코딩되었습니다.', 'success');
         } else {
-          switchCyrillicMode('toKor');
-          $('cyr-input-text').value = 'выыгщплей! кляеочд ьлвщ плщв';
-          runCyrillicConvert();
-          showToast('키릴 → 한글 연음 예제가 실행되었습니다.', 'success');
+          $('lay-src').value = 'ru'; $('lay-dst').value = 'ko';
+          $('lay-input').value = 'влыыгвплезвн';
+          runLayoutConvert();
+          showToast('자판 변환 예제가 실행되었습니다.', 'success');
         }
       });
     })();
