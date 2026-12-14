@@ -14,7 +14,7 @@ const TOOLS = [
     {
         path: '/beat',
         title: 'TheBeat',
-        version: 'v2.0',
+        version: 'v2.1',
         desc: '키보드/터치로 플레이할 수 있는 리듬게임입니다. 여러분의 비트맵 투고를 기다립니다!',
         href: '/beat',
         status: 'live',
@@ -25,8 +25,16 @@ const TOOLS = [
         version: 'v1.0',
         desc: '림버스컴퍼니 인격 데이터를 스탯/동기화/스킬/패시브까지 항목별로 정리해 JSON으로 내보내는 편집 도구입니다.',
         href: '/limbus',
-        status: 'live',
+        status: 'planned',
     },
+    {
+        path: '/enigma'.
+        title: 'ENIGMA',
+        version: 'v1.0',
+        desc: '난독화하고, 암호화하세요.',
+        href: '/enigma',
+        status: 'live',
+    }
     {
         path: '/???',
         title: '다음 도구',
